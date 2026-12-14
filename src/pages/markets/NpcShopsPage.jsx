@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ShopTools from "../studio/ShopTools";
 import RealmHeader from '../../components/RealmHeader';
 import axios from '../../services/axiosInstance';
 import './npc-shops.css';
@@ -7,6 +8,17 @@ import { priceState } from '../../utils/npcPrices.mjs';
 const base = '/api/economy/v1/npc/shops';
 const explanation = error => error.response?.data?.message || 'Le service est indisponible. Vos modifications restent dans le formulaire.';
 export default function NpcShopsPage() {
+  const [template,setTemplate]=useState(null);
+  function applyTemplate(){
+    const seen=new Set(draft.offers.map(o=>o.item_id+"|"+o.nbt));
+    const extra=template.offers.filter(o=>!seen.has(o.item_id+"|"+o.nbt)).map(o=>{
+      const {stock_seen,price_version,...copy}=o;
+      return priceState({...copy,stock:0,restock_target:0,restock_seconds:0},draft.references);
+    });
+    if(extra.length+draft.offers.length>54)return setMessage("Limite de 54 articles dépassée.");
+    if(extra.length)change("offers",[...draft.offers,...extra]);
+    setMessage(extra.length+" article(s) repris, sans stock ni réapprovisionnement.");
+  }
   const [shops, setShops] = useState([]),
     [cities, setCities] = useState([]),
     [selected, setSelected] = useState(null),
@@ -145,6 +157,11 @@ export default function NpcShopsPage() {
     </aside><section aria-label="Configuration du marchand">
       {!draft ? <p className="npc-shops-empty">Choisissez un marchand pour consulter son catalogue.</p> : <form onSubmit={save}>
         <div className="npc-shops-fields"><label>Nom<input required maxLength={64} value={draft.name} onChange={e => change('name', e.target.value)} /></label><label>Ville<select value={draft.city_id || ''} onChange={e => change('city_id', e.target.value || null)}><option value="">Aucune ville · cours commun</option>{cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Texture du personnage<input required maxLength={256} value={draft.skin} onChange={e => change('skin', e.target.value)} /></label><label className="npc-check"><input type="checkbox" checked={draft.active} onChange={e => change('active', e.target.checked)} />Boutique ouverte</label></div>
+        <div className="npc-shops-links">
+          <button type="button" disabled={pricesBusy||busy} onClick={()=>{setTemplate(structuredClone(draft));setMessage("Modèle retenu. Ouvre un autre comptoir pour y ajouter les articles.")}}>Utiliser comme modèle</button>
+          {template&&template.id!==draft.id&&<button disabled={pricesBusy||busy} type="button" onClick={applyTemplate}>Reprendre les articles de {template.name}</button>}
+        </div>
+        <ShopTools key={selected} draft={draft} change={change} disabled={pricesBusy||busy}/>
         <div className="npc-shops-catalogue-title"><h2>Le catalogue <small>{draft.offers.length} / 54 articles</small></h2><button type="button" disabled={pricesBusy || busy} onClick={() => {
               setDraft(d => ({
                 ...d,

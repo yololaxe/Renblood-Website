@@ -1,3 +1,4 @@
+import CharacterPortrait from "../components/character/CharacterPortrait";
 import { useEffect, useState } from "react";
 import RealmHeader from "../components/RealmHeader";
 import { profileRequest } from "../services/onboardingApi";
@@ -7,7 +8,6 @@ import "../components/character/onboarding.css";
 const labels = { REQUESTS: "Demandes à traiter", DRAFT: "Brouillons", PENDING: "Inscriptions en attente", ACTIVE: "Dossiers actifs", ALL: "Tous les dossiers" };
 export default function RegistrationAdmin() {
   const [settings, setSettings] = useState(null);
-  const [portraits, setPortraits] = useState([]);
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("REQUESTS");
   const [cursor, setCursor] = useState(null);
@@ -21,7 +21,7 @@ export default function RegistrationAdmin() {
   };
   useEffect(() => {
     let active = true;
-    profileRequest("get", "admin/settings/").then(result => { if (active) { setSettings(result.settings); setPortraits(result.portrait_options); } }).catch(failure => { if (active) setError(failure.message); });
+    profileRequest("get", "admin/settings/").then(result => { if (active) { setSettings(result.settings); } }).catch(failure => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function RegistrationAdmin() {
   return <main className="realm-page"><RealmHeader eyebrow="Intendance / Registre des joueurs" title="Accueillir le royaume"
     description="Réglez les inscriptions et traitez les identités en attente. Les personnages existants conservent leur progression." />
     <div className="realm-content registration-admin">
-      {error && <div className="registration-error" role="alert"><p>{error}</p><button className="registration-text-button" disabled={busy} onClick={async () => { setBusy(true); try { const data = await profileRequest("get", "admin/settings/"); setSettings(data.settings); setPortraits(data.portrait_options); await loadQueue(filter); setError(""); } catch (failure) { setError(failure.message); } finally { setBusy(false); } }}>Recharger les dossiers et les réglages</button></div>}
+      {error && <div className="registration-error" role="alert"><p>{error}</p><button className="registration-text-button" disabled={busy} onClick={async () => { setBusy(true); try { const data = await profileRequest("get", "admin/settings/"); setSettings(data.settings); await loadQueue(filter); setError(""); } catch (failure) { setError(failure.message); } finally { setBusy(false); } }}>Recharger les dossiers et les réglages</button></div>}
       {message && <p className="registration-notice" role="status">{message}</p>}
       <section className="registration-admin-settings"><details><summary>Règles d'inscription</summary>{settings ? <form onSubmit={saveSettings}><fieldset disabled={busy} className="registration-form-body registration-fields">
         <label>Ouverture du registre<select value={settings.mode} onChange={event => setSettings({ ...settings, mode: event.target.value })}><option value="OPEN">Inscriptions ouvertes</option><option value="MODERATED">Validation par le staff</option><option value="CLOSED">Inscriptions suspendues</option></select></label>
@@ -61,12 +61,12 @@ export default function RegistrationAdmin() {
         <label>Changements de nom<select value={settings.name_policy} onChange={event => setSettings({ ...settings, name_policy: event.target.value })}><option value="REVIEW_AFTER_VALIDATION">Staff après validation de l'identité</option><option value="FREE">Modifications libres</option></select></label>
         <label className="registration-check"><input type="checkbox" checked={settings.require_minecraft} onChange={event => setSettings({ ...settings, require_minecraft: event.target.checked })} /> Exiger Minecraft avant de terminer l'inscription</label>
         <fieldset><legend>Champs obligatoires</legend><p className="registration-muted">Prénom et nom sont toujours demandés.</p>{[["origin", "Origine RP"], ["description", "Présentation"]].map(([key, label]) => <label className="registration-check" key={key}><input type="checkbox" checked={settings.required_fields.includes(key)} onChange={() => toggle("required_fields", key)} />{label}</label>)}</fieldset>
-        <fieldset><legend>Portraits proposés</legend>{portraits.map(item => <label key={item.id} className="registration-check"><input type="checkbox" checked={settings.portraits.includes(item.id)} onChange={() => toggle("portraits", item.id)} />{item.label}</label>)}</fieldset>
+        <p className="registration-muted">Les joueurs composent leur avatar dans l'atelier du portrait et peuvent modifier leur apparence librement.</p>
         <button className="realm-action" type="submit">Enregistrer les règles</button>
       </fieldset></form> : <p>Chargement des règles…</p>}</details></section>
       <section><div className="registration-queue-heading"><h2>Les dossiers</h2><label>Afficher<select disabled={busy} value={filter} onChange={event => setFilter(event.target.value)}>{Object.entries(labels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label></div>
         {busy && <p role="status">Mise à jour du registre…</p>}{!busy && !items.length && <p className="registration-muted">Aucun dossier dans cette vue.</p>}
-        {items.map(profile => <article className="registration-queue-item" key={profile.id}><div className="registration-queue-heading"><div><p className="realm-eyebrow">{profile.status === "PENDING" ? "Inscription à valider" : profile.status === "DRAFT" ? "Brouillon" : "Identité enregistrée"}</p><h3>{profile.name || "Prénom à renseigner"} {profile.surname}</h3></div><span>{profile.minecraft.verified ? profile.minecraft.username : "Minecraft à associer"}</span></div>
+        {items.map(profile => <article className="registration-queue-item" key={profile.id}><CharacterPortrait avatar={profile.avatar} portrait={profile.portrait} className="registration-avatar-thumbnail" /><div className="registration-queue-heading"><div><p className="realm-eyebrow">{profile.status === "PENDING" ? "Inscription à valider" : profile.status === "DRAFT" ? "Brouillon" : "Identité enregistrée"}</p><h3>{profile.name || "Prénom à renseigner"} {profile.surname}</h3></div><span>{profile.minecraft.verified ? profile.minecraft.username : "Minecraft à associer"}</span></div>
           <p className="registration-muted">{profile.origin || "Origine non renseignée"}</p><p className="registration-biography">{profile.description || "Aucune présentation."}</p>
           {profile.pending_changes && <p className="registration-notice">Nom demandé : <strong>{profile.pending_changes.name || profile.name} {profile.pending_changes.surname || profile.surname}</strong></p>}
           {profile.pending_minecraft && <p className="registration-notice">Compte Minecraft proposé : <strong>{profile.pending_minecraft.username}</strong>. L'identité a été vérifiée en jeu.</p>}

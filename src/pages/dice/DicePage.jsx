@@ -1,396 +1,102 @@
-// src/pages/dice/DicePage.jsx
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { FiArrowLeft, FiCheck, FiChevronRight, FiClock, FiRefreshCw, FiSearch, FiVolume2, FiVolumeX } from "react-icons/fi";
+import { FaDiceD20, FaDiceD6, FaPercentage } from "react-icons/fa";
 import { useUser } from "../../context/UserContext";
 import { getPlayers, getPlayerData } from "../../services/api";
-import { FaDiceD20, FaDiceD6, FaPercentage, FaUser, FaCog, FaHistory, FaVolumeUp, FaVolumeMute } from "react-icons/fa";
+import useDiceTable from "./useDiceTable";
+import DiceArtwork from "./DiceArtwork";
+import { rangeError, dieLabel } from "./dice-model.mjs";
+import "./dice.css";
 
-// Génère les particules “pluie de dés”
-function generateDiceRain(result) {
-  let count = 0,
-      emoji = "🎲";
-
-  if (result === 20) {
-    count = 30 + Math.floor(Math.random() * 10);
-    emoji = "🔥";
-  } else if (result === 1) {
-    count = 1;
-  } else {
-    count = Math.floor(5 + result * 1.5);
-  }
-
-  return Array.from({ length: count }, (_, i) => ({
-    id: `${Date.now()}-${i}`,
-    left: Math.random() * 100,
-    size: 30 + Math.random() * 30,
-    delay: Math.random() * 0.5,
-    emoji
-  }));
-}
+const ATTRIBUTES=[{key:"dodge",label:"Esquive"},{key:"discretion",label:"Discrétion"},{key:"charisma",label:"Charisme"},{key:"rethoric",label:"Rhétorique"},{key:"negotiation",label:"Négociation"},{key:"influence",label:"Influence"}];
+const PRESETS=[{max:20,label:"D20",icon:FaDiceD20},{max:6,label:"D6",icon:FaDiceD6},{max:100,label:"D100",icon:FaPercentage}];
+const playerLabel=player=>player?.pseudo_minecraft||[player?.name,player?.surname].filter(Boolean).join(" ")||"Personnage";
+const signed=value=>`${value>=0?"+":"−"}${Math.abs(value)}`;
 
 export default function DicePage() {
-  const { userRank } = useUser();
-  const isAdmin = userRank === "Admin";
+  const {userRank}=useUser(), isAdmin=userRank==="Admin";
+  const table=useDiceTable();
+  const [players,setPlayers]=useState([]),[loadingList,setLoadingList]=useState(false),[listError,setListError]=useState("");
+  const [listRetry,setListRetry]=useState(0),[playerRetry,setPlayerRetry]=useState(0),[query,setQuery]=useState("");
+  const [selectedPlayer,setSelectedPlayer]=useState(null),[stats,setStats]=useState(null),[loadingPlayer,setLoadingPlayer]=useState(false),[playerError,setPlayerError]=useState("");
+  const [attribute,setAttribute]=useState(""),[min,setMin]=useState(1),[max,setMax]=useState(20);
+  const busy=table.rolling||table.waiting;
+  const invalid=rangeError(min,max);
+  const modifier=isAdmin&&stats&&attribute&&Number.isFinite(Number(stats[attribute]))?Number(stats[attribute]):0;
+  const selectedAttribute=ATTRIBUTES.find(item=>item.key===attribute);
+  const result=table.result;
+  const displayMin=result?.min??min,displayMax=result?.max??max;
+  const extreme=result?.base!==undefined&&result.max>result.min?(result.base===result.max?"high":result.base===result.min?"low":""):"";
+  const filtered=players.filter(player=>playerLabel(player).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().includes(query.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()));
+  const reveal={initial:table.reduced?false:{opacity:0,y:14},animate:{opacity:1,y:0},transition:{duration:.5,ease:[.22,1,.36,1]}};
 
-  // — admin : liste de joueurs & sélection
-  const [players, setPlayers] = useState([]);
-  const [selectedPlayer, setSelectedPlayer] = useState(null);
-  const [selectedPlayerData, setSelectedPlayerData] = useState(null);
-  const [selectedAttr, setSelectedAttr] = useState(null);
+  useEffect(()=>{
+    if(!isAdmin)return;
+    let active=true;setLoadingList(true);setListError("");
+    getPlayers("Admin").then(list=>{if(!active)return;if(Array.isArray(list))setPlayers(list);else setListError("La liste des joueurs est indisponible.");}).catch(()=>{if(active)setListError("La liste des joueurs est indisponible.");}).finally(()=>{if(active)setLoadingList(false);});
+    return()=>{active=false;};
+  },[isAdmin,listRetry]);
+  useEffect(()=>{
+    let active=true;setStats(null);setAttribute("");setPlayerError("");
+    if(!isAdmin||!selectedPlayer){setLoadingPlayer(false);return;}
+    setLoadingPlayer(true);
+    getPlayerData(selectedPlayer.id).then(data=>{if(!active)return;if(data)setStats(data);else setPlayerError("Les caractéristiques n’ont pas pu être chargées.");}).catch(()=>{if(active)setPlayerError("Les caractéristiques n’ont pas pu être chargées.");}).finally(()=>{if(active)setLoadingPlayer(false);});
+    return()=>{active=false;};
+  },[isAdmin,selectedPlayer,playerRetry]);
 
-  // — dé : min / max
-  const [minValue, setMinValue] = useState(1);
-  const [maxValue, setMaxValue] = useState(20);
-
-  // — animation / résultat
-  const [rolling, setRolling] = useState(false);
-  const [result, setResult] = useState(null);
-  const [rain, setRain] = useState([]);
-  const [history, setHistory] = useState([]);
-  const [isMuted, setIsMuted] = useState(false);
-
-  const wsRef    = useRef(null);
-  const audioRef = useRef(null);
-
-  const attrs = [
-    { key: "dodge",       label: "Esquive" },
-    { key: "discretion",  label: "Discrétion" },
-    { key: "charisma",    label: "Charisme" },
-    { key: "rethoric",    label: "Rhétorique" },
-    { key: "negotiation", label: "Négociation" },
-    { key: "influence",   label: "Influence" }
-  ];
-
-  // — Admin : charge la liste
-  useEffect(() => {
-    if (!isAdmin) return;
-    (async () => {
-      const list = await getPlayers("Admin");
-      setPlayers(Array.isArray(list) ? list : []);
-    })();
-  }, [isAdmin]);
-
-  // — Admin : charge le choix
-  useEffect(() => {
-    if (!selectedPlayer) {
-      setSelectedPlayerData(null);
-      return;
-    }
-    (async () => {
-      const data = await getPlayerData(selectedPlayer.id);
-      setSelectedPlayerData(data);
-      setSelectedAttr(null);
-    })();
-  }, [selectedPlayer]);
-
-  // — playRoll : animation + son
-  const playRoll = useCallback((rollValue) => {
-    setRolling(true);
-    if (!isMuted) audioRef.current?.play();
-    setRain(generateDiceRain(rollValue));
-    
-    setTimeout(() => {
-      setRolling(false);
-      setResult(rollValue);
-      setHistory(prev => [{ value: rollValue, time: new Date().toLocaleTimeString() }, ...prev].slice(0, 10));
-      setRain([]);
-    }, 1000);
-  }, [isMuted]);
-
-  // — WebSocket Channels (utilise VITE_WS_URL)
-  useEffect(() => {
-    const ws = new WebSocket(`${import.meta.env.VITE_WS_URL}/dice/`);
-    wsRef.current = ws;
-
-    ws.onopen = () => console.log("🟢 WebSocket connecté !");
-    ws.onclose = () => console.log("🔴 WebSocket déconnecté.");
-
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === "dice_result") {
-          playRoll(data.value);
-        }
-      } catch {
-        console.error("Message WS invalide :", event.data);
-      }
-    };
-
-    return () => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.close();
-      }
-    };
-  }, [playRoll]);
-
-  // — calcule le modificateur courant
-  const currentMod =
-    isAdmin && selectedPlayerData && selectedAttr
-      ? (selectedPlayerData[selectedAttr] || 0)
-      : 0;
-
-  // — Lance le dé
-  const handleRoll = () => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({
-          type: "roll",
-          min: minValue,
-          max: maxValue,
-          mod: currentMod
-        })
-      );
-      return;
-    }
-
-    const baseRoll = Math.floor(
-      Math.random() * (maxValue - minValue + 1)
-    ) + minValue;
-    const totalRoll = baseRoll + currentMod;
-    playRoll(totalRoll);
+  const roll=()=>{
+    if(!isAdmin||invalid||busy||loadingPlayer||table.connection==="connecting")return;
+    table.roll({min:Number(min),max:Number(max),mod:modifier,player:selectedPlayer?playerLabel(selectedPlayer):null,attribute:selectedAttribute?.label});
   };
-
-  // — presets min/max
-  const applyPreset = (preset) => {
-    if (preset === "percent") {
-      setMinValue(1); setMaxValue(100);
-    } else if (preset === "d20") {
-      setMinValue(1); setMaxValue(20);
-    } else if (preset === "d6") {
-      setMinValue(1); setMaxValue(6);
-    }
-  };
-
-  return (
-    <div className={`min-h-[calc(100svh-4rem)] w-full bg-[#11110f] overflow-x-hidden overflow-y-auto flex ${isAdmin ? "flex-col md:h-[calc(100svh-4rem)] md:flex-row md:overflow-hidden" : "flex-col justify-center"}`}>
-      
-      {/* --- PANNEAU GAUCHE (ADMIN: JOUEURS) --- */}
-      {isAdmin && (
-        <aside className="max-h-48 w-full overflow-y-auto border-b border-stone-700 bg-[#11110f]/90 p-4 shadow-none backdrop-blur-md z-20 md:max-h-none md:w-72 md:overflow-visible md:border-b-0 md:border-r md:p-6">
-          <h2 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-            <FaUser className="text-amber-300" /> Joueurs
-          </h2>
-          
-          {!selectedPlayer ? (
-            <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
-              {players.map((p) => (
-                <button
-                  key={p.id}
-                  className="w-full text-left px-4 py-3 bg-[#1b1b17] hover:bg-stone-800 rounded-lg text-stone-200 transition border border-stone-700 hover:border-amber-600"
-                  onClick={() => setSelectedPlayer(p)}
-                >
-                  {p.pseudo_minecraft}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col">
-              <button
-                className="text-sm text-stone-400 hover:text-white mb-4 flex items-center gap-1"
-                onClick={() => {
-                  setSelectedPlayer(null);
-                  setSelectedPlayerData(null);
-                }}
-              >
-                ← Retour liste
-              </button>
-              <div className="bg-[#1b1b17] p-4 rounded-sm border border-stone-600 mb-6 text-center">
-                <h3 className="text-lg font-bold text-white">{selectedPlayer.pseudo_minecraft}</h3>
-                <p className="text-xs text-stone-400">{selectedPlayer.rank}</p>
-              </div>
-              
-              <div className="space-y-2 overflow-y-auto pr-2 custom-scrollbar">
-                {attrs.map((a) => (
-                  <button
-                    key={a.key}
-                    className={`w-full flex justify-between items-center px-4 py-3 rounded-lg transition border ${
-                      selectedAttr === a.key
-                        ? "bg-amber-800 text-white border-blue-400 shadow-none"
-                        : "bg-[#1b1b17] text-stone-300 border-stone-700 hover:bg-stone-800"
-                    }`}
-                    onClick={() => setSelectedAttr(a.key)}
-                  >
-                    <span>{a.label}</span>
-                    <span className="font-mono font-bold bg-black/30 px-2 rounded">
-                      {selectedPlayerData ? selectedPlayerData[a.key] ?? 0 : "-"}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </aside>
-      )}
-
-      {/* --- ZONE CENTRALE (TAPIS DE JEU) --- */}
-      <main className="relative flex min-h-[65vh] flex-1 flex-col justify-center perspective-1000 md:min-h-0">
-        {/* Overlay sombre pour lisibilité */}
-        <div className="absolute inset-0 bg-black/40 pointer-events-none" />
-
-        {/* Titre */}
-        <h1 className="z-10 mb-8 px-4 text-center text-4xl font-black tracking-wider text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)] sm:text-5xl md:mb-12 md:text-7xl editorial-title" style={{ fontFamily: "'Cinzel', serif" }}>
-          Lancer de Dé
-        </h1>
-
-        {/* Zone de résultat (Dé 3D simulé) */}
-        <div className="relative mb-8 flex h-48 w-48 items-center justify-center z-10 sm:mb-12 sm:h-56 sm:w-56 md:h-64 md:w-64">
-          <AnimatePresence mode="wait">
-            {rolling ? (
-              <motion.div
-                key="rolling"
-                animate={{ rotateX: [0, 360, 720], rotateY: [0, 360, 720], scale: [1, 1.2, 1] }}
-                transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-                className="text-9xl"
-              >
-                🎲
-              </motion.div>
-            ) : result !== null ? (
-              <motion.div
-                key="result"
-                initial={{ scale: 0, rotate: -180, opacity: 0 }}
-                animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                exit={{ scale: 0, opacity: 0 }}
-                transition={{ type: "spring", stiffness: 200, damping: 15 }}
-                className="relative"
-              >
-                {/* Dé SVG stylisé */}
-                <div className={`w-48 h-48 rounded-3xl flex items-center justify-center shadow-none border-4 ${
-                  result === maxValue ? "bg-green-600 border-green-400" : 
-                  result === minValue ? "bg-red-600 border-red-400" : 
-                  "bg-[#1b1b17] border-stone-600"
-                }`}>
-                  <span className="text-8xl font-bold text-white drop-shadow-md">{result}</span>
-                </div>
-                
-                {/* Badge Modificateur */}
-                {currentMod !== 0 && (
-                  <div className="absolute -top-4 -right-4 bg-amber-800 text-white px-3 py-1 rounded-full font-bold shadow-none border-2 border-blue-400">
-                    {currentMod > 0 ? "+" : ""}{currentMod}
-                  </div>
-                )}
-              </motion.div>
-            ) : (
-              <div className="text-white/20 text-8xl">
-                <FaDiceD20 />
-              </div>
-            )}
-          </AnimatePresence>
+  return <main className="realm-page dice-page"><div className="dice-shell">
+    <header className="dice-topline"><p className="dice-kicker">La table / Lancer de dés</p><div className={`dice-connection dice-connection--${table.connection}`} role="status"><i aria-hidden="true"/>{table.connection==="shared"?"Partagé en direct":table.connection==="connecting"?"Connexion…":"Local · non partagé"}{table.connection==="local"&&<button type="button" onClick={table.reconnect} disabled={busy} aria-label="Reconnecter les dés partagés"><FiRefreshCw aria-hidden="true"/></button>}</div></header>
+    <motion.header className="dice-intro" {...reveal}><div><h1>Lancer de dé</h1><p>{isAdmin?"Choisissez le dé, ajoutez un modificateur et lancez.":"Les lancers partagés apparaissent ici en direct."}</p></div><button type="button" className="dice-sound" onClick={table.toggleMute} aria-pressed={!table.muted} aria-label={table.muted?"Activer le son du dé":"Couper le son du dé"}>{table.muted?<FiVolumeX aria-hidden="true"/>:<FiVolume2 aria-hidden="true"/>}<span>{table.muted?"Son désactivé":"Son activé"}</span></button></motion.header>
+    <div className={`dice-layout ${isAdmin?"dice-layout--admin":"dice-layout--spectator"}`}>
+      <motion.section className="dice-stage" aria-labelledby="dice-stage-title" {...reveal}>
+        <div className="dice-stage-heading"><p className="dice-kicker">{isAdmin?"Le jet":"La table commune"}</p><span id="dice-stage-title">{result?.source==="shared"?"Jet partagé":isAdmin?dieLabel(displayMin,displayMax):"En attente d’un lancer"}</span></div>
+        <div className={`dice-tabletop${table.rolling?" is-rolling":""}`} aria-hidden="true">
+          <div className="dice-table-orbit"/><div className="dice-table-shadow"/>
+          <motion.div key={table.rollKey} className="dice-sculpture" initial={false} animate={table.rolling&&!table.reduced?{rotateX:[0,230,570,720],rotateY:[0,280,610,720],rotateZ:[0,-22,13,0],y:[0,-24,-8,0],scale:[1,.92,1.04,1]}:{rotateX:0,rotateY:0,rotateZ:0,y:0,scale:1}} transition={{duration:table.reduced||!table.rolling?0:.96,ease:[.32,.08,.28,1]}}>
+            <DiceArtwork min={displayMin} max={displayMax} value={table.rolling?null:result?.source==="local"?result.base:null} caption={result?.source==="shared"||!isAdmin?"✦":dieLabel(displayMin,displayMax)} rolling={table.rolling}/>
+          </motion.div>
+          <AnimatePresence>{result&&!table.rolling&&!table.reduced&&<motion.div key={result.id} className="dice-landing-ring" initial={{scale:.6,opacity:.65}} animate={{scale:1.2,opacity:0}} exit={{opacity:0}} transition={{duration:.65}}/>}</AnimatePresence>
         </div>
-
-        {/* Bouton Lancer (Admin Only) */}
-        {isAdmin && (
-          <motion.button
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleRoll}
-            disabled={rolling}
-            className="rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 px-8 py-4 text-xl font-bold text-white sm:px-12 sm:text-2xl shadow-[0_0_20px_rgba(99,102,241,0.6)] border-2 border-indigo-400 z-10 hover:shadow-[0_0_40px_rgba(99,102,241,0.8)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {rolling ? "..." : "LANCER"}
-          </motion.button>
-        )}
-
-        {/* Pluie de dés */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden">
-          {rain.map(({ id, left, size, delay, emoji }) => (
-            <motion.div
-              key={id}
-              initial={{ y: -100, rotate: 0 }}
-              animate={{ y: "120vh", rotate: 360 }}
-              transition={{ duration: 2, delay, ease: "linear" }}
-              style={{ position: "absolute", left: `${left}%`, fontSize: `${size}px` }}
-              className="opacity-70"
-            >
-              {emoji}
-            </motion.div>
-          ))}
+        <div className="dice-outcome" role="status" aria-live="polite" aria-atomic="true">
+          <p className="dice-result-label">{table.waiting?"En attente du serveur":table.rolling?"Le dé roule…":result?"Résultat du lancer":"La table est prête"}</p>
+          {!table.rolling&&!table.waiting&&result?<motion.div key={result.id} initial={table.reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:.28}}><strong className={`dice-result${extreme?` dice-result--${extreme}`:""}`}>{result.value}</strong><p className="dice-breakdown">{result.source==="local"?`${result.base}${result.mod!==0?` ${signed(result.mod)} = ${result.value}`:""} · ${dieLabel(result.min,result.max)} · local`:"Résultat reçu de la table commune"}</p>{result.player&&<p className="dice-result-player">{result.player}{result.attribute?` · ${result.attribute}`:""}</p>}{extreme&&<span className={`dice-extreme dice-extreme--${extreme}`}>{extreme==="high"?"Maximum naturel":"Minimum naturel"}</span>}</motion.div>:<p className="dice-stage-hint">{table.rolling?"Le résultat arrive dans un instant.":table.waiting?"Le résultat sera diffusé après confirmation.":isAdmin?(invalid?"Corrigez les bornes pour lancer le dé.":`De ${min} à ${max}${modifier?`, puis ${signed(modifier)}`:""}.`):table.connection==="shared"?"L’administrateur peut lancer le dé pour le groupe.":"Les jets partagés seront visibles une fois la connexion rétablie."}</p>}
         </div>
+        {isAdmin&&<button type="button" className="dice-roll-button" onClick={roll} disabled={busy||Boolean(invalid)||loadingPlayer||table.connection==="connecting"}><FaDiceD20 aria-hidden="true"/>{table.waiting?"Confirmation…":table.rolling?"Lancer en cours…":"Lancer le dé"}<FiChevronRight aria-hidden="true"/></button>}
+        {isAdmin&&<p className="dice-local-note">{table.connection==="shared"?"Ce lancer sera partagé avec les joueurs connectés.":"Un jet local reste uniquement sur cet écran."}</p>}
+        {table.queued>0&&<p className="dice-queued" role="status">{table.queued} lancer{table.queued>1?"s":""} en attente</p>}
+        {table.error&&<p className="dice-error" role="alert">{table.error}</p>}
+      </motion.section>
 
-        {/* Contrôle Son */}
-        <button 
-          onClick={() => setIsMuted(!isMuted)}
-          className="absolute top-6 right-6 z-20 p-3 bg-black/40 hover:bg-black/60 rounded-full text-white transition backdrop-blur-sm"
-        >
-          {isMuted ? <FaVolumeMute size={20} /> : <FaVolumeUp size={20} />}
-        </button>
+      {isAdmin&&<>
+        <motion.aside className="dice-people" aria-labelledby="dice-people-title" {...reveal}>
+          <p className="dice-kicker">01 / Personnage</p><h2 id="dice-people-title">Pour qui ?</h2><p className="dice-section-note">Le modificateur est facultatif.</p>
+          {selectedPlayer?<>
+            <button type="button" className="dice-back" disabled={busy} onClick={()=>setSelectedPlayer(null)}><FiArrowLeft aria-hidden="true"/>Changer de joueur</button>
+            <div className="dice-selected-player"><span aria-hidden="true">{playerLabel(selectedPlayer).slice(0,1)}</span><div><h3>{playerLabel(selectedPlayer)}</h3><p>{selectedPlayer.rank||"Personnage"}</p></div></div>
+            {loadingPlayer?<p className="dice-empty" role="status">Chargement des caractéristiques…</p>:playerError?<div className="dice-error" role="alert"><p>{playerError}</p><button type="button" onClick={()=>setPlayerRetry(n=>n+1)}>Réessayer</button></div>:<div className="dice-attributes" aria-label="Modificateur de caractéristique"><button type="button" aria-pressed={!attribute} onClick={()=>setAttribute("")} disabled={busy}><span>Sans modificateur</span><strong>0</strong></button>{ATTRIBUTES.map(item=><button type="button" key={item.key} aria-pressed={attribute===item.key} disabled={busy} onClick={()=>setAttribute(attribute===item.key?"":item.key)}><span>{item.label}</span><strong>{signed(Number(stats?.[item.key])||0)}</strong>{attribute===item.key&&<FiCheck aria-hidden="true"/>}</button>)}</div>}
+          </>:<>
+            <label className="dice-player-search"><FiSearch aria-hidden="true"/><span className="sr-only">Rechercher un joueur</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Nom du joueur" disabled={busy}/></label>
+            {loadingList?<p className="dice-empty" role="status">Chargement des joueurs…</p>:listError?<div className="dice-error" role="alert"><p>{listError}</p><button type="button" onClick={()=>setListRetry(n=>n+1)}>Réessayer</button></div>:<div className="dice-player-list">{filtered.length?filtered.map(player=><button type="button" key={player.id} disabled={busy} onClick={()=>setSelectedPlayer(player)}><span className="dice-player-initial" aria-hidden="true">{playerLabel(player).slice(0,1)}</span><span>{playerLabel(player)}<small>{player.rank||"Personnage"}</small></span><FiChevronRight aria-hidden="true"/></button>):<p className="dice-empty">{query?"Aucun joueur ne correspond.":"Aucun joueur disponible."}</p>}</div>}
+          </>}
+        </motion.aside>
 
-        <audio ref={audioRef} src="/dice-roll.mp3" preload="auto" />
-      </main>
-
-      {/* --- PANNEAU DROITE (ADMIN: CONFIG & HISTORIQUE) --- */}
-      {isAdmin && (
-        <aside className="h-96 w-full overflow-y-auto border-t border-stone-700 bg-[#11110f]/90 p-4 shadow-none backdrop-blur-md z-20 md:h-auto md:w-80 md:overflow-visible md:border-l md:border-t-0 md:p-6">
-          
-          {/* Config */}
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-              <FaCog className="text-amber-300" /> Configuration
-            </h2>
-            
-            {/* Presets */}
-            <div className="grid grid-cols-3 gap-2 mb-6">
-              <button onClick={() => applyPreset("percent")} className="flex flex-col justify-center p-2 bg-[#1b1b17] hover:bg-stone-800 rounded-lg border border-stone-600 transition">
-                <FaPercentage className="text-green-400 mb-1" />
-                <span className="text-xs text-stone-300">1-100</span>
-              </button>
-              <button onClick={() => applyPreset("d20")} className="flex flex-col justify-center p-2 bg-[#1b1b17] hover:bg-stone-800 rounded-lg border border-stone-600 transition">
-                <FaDiceD20 className="text-purple-400 mb-1" />
-                <span className="text-xs text-stone-300">D20</span>
-              </button>
-              <button onClick={() => applyPreset("d6")} className="flex flex-col justify-center p-2 bg-[#1b1b17] hover:bg-stone-800 rounded-lg border border-stone-600 transition">
-                <FaDiceD6 className="text-red-400 mb-1" />
-                <span className="text-xs text-stone-300">D6</span>
-              </button>
-            </div>
-
-            {/* Sliders Min/Max */}
-            <div className="space-y-4 bg-[#1b1b17] p-4 rounded-sm border border-stone-700">
-              <div>
-                <div className="flex justify-between text-sm text-stone-400 mb-1">
-                  <span>Min</span>
-                  <span className="text-white font-bold">{minValue}</span>
-                </div>
-                <input 
-                  type="range" min="1" max="100" value={minValue} 
-                  onChange={(e) => setMinValue(Number(e.target.value))}
-                  className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-blue-500"
-                />
-              </div>
-              <div>
-                <div className="flex justify-between text-sm text-stone-400 mb-1">
-                  <span>Max</span>
-                  <span className="text-white font-bold">{maxValue}</span>
-                </div>
-                <input 
-                  type="range" min="1" max="100" value={maxValue} 
-                  onChange={(e) => setMaxValue(Number(e.target.value))}
-                  className="w-full h-2 bg-gray-600 rounded-lg appearance-none cursor-pointer accent-purple-500"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Historique */}
-          <div className="flex-1 flex flex-col overflow-hidden">
-            <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-              <FaHistory className="text-stone-400" /> Historique
-            </h2>
-            <div className="flex-1 overflow-y-auto space-y-2 pr-2 custom-scrollbar">
-              {history.length === 0 ? (
-                <p className="text-stone-500 text-sm italic text-center mt-4">Aucun lancer récent.</p>
-              ) : (
-                history.map((h, i) => (
-                  <div key={i} className="flex justify-between items-center bg-[#1b1b17] p-3 rounded-lg border border-stone-700">
-                    <span className="text-xs text-stone-500">{h.time}</span>
-                    <span className="text-lg font-bold text-white">{h.value}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-        </aside>
-      )}
+        <motion.aside className="dice-settings" aria-labelledby="dice-settings-title" {...reveal}>
+          <p className="dice-kicker">02 / Réglages</p><h2 id="dice-settings-title">Le dé & ses bornes</h2>
+          <fieldset disabled={busy} className="dice-settings-fields"><legend className="sr-only">Configurer le dé</legend><div className="dice-presets">{PRESETS.map(preset=><button type="button" key={preset.max} aria-pressed={Number(min)===1&&Number(max)===preset.max} onClick={()=>{setMin(1);setMax(preset.max);}}><preset.icon aria-hidden="true"/>{preset.label}</button>)}</div>
+            <div className="dice-bounds"><label htmlFor="dice-min">Minimum<input id="dice-min" type="number" min="1" max="100" step="1" value={min} onChange={event=>setMin(event.target.value)} aria-invalid={Boolean(invalid)} aria-describedby={invalid?"dice-range-error":undefined}/></label><span aria-hidden="true">—</span><label htmlFor="dice-max">Maximum<input id="dice-max" type="number" min="1" max="100" step="1" value={max} onChange={event=>setMax(event.target.value)} aria-invalid={Boolean(invalid)} aria-describedby={invalid?"dice-range-error":undefined}/></label></div>
+            <p className="dice-section-note">Bornes incluses, de 1 à 100.</p>{invalid&&<p id="dice-range-error" className="dice-error" role="alert">{invalid}</p>}
+          </fieldset>
+          <dl className="dice-summary"><div><dt>Dé configuré</dt><dd>{invalid?"À corriger":dieLabel(min,max)}</dd></div><div><dt>Modificateur</dt><dd>{signed(modifier)}</dd></div><div><dt>Caractéristique</dt><dd>{selectedAttribute?.label||"Aucune"}</dd></div></dl>
+          <p className="dice-settings-help">Le modificateur s’ajoute au jet. Il ne change pas les bornes du dé.</p>
+        </motion.aside>
+      </>}
     </div>
-  );
+    <section className="dice-history" aria-labelledby="dice-history-title"><header><div><p className="dice-kicker">Le registre / Cette visite</p><h2 id="dice-history-title">Derniers lancers</h2></div><span>10 derniers résultats</span></header>{table.history.length?<ol>{table.history.map(item=><li key={item.id}><span className={`dice-history-source${item.source==="local"?" is-local":""}`}>{item.source==="local"?"Local":"Partagé"}</span><strong>{item.value}</strong><span className="dice-history-description">{item.player|| (item.source==="shared"?"Table commune":"Sans modificateur")}{item.base!==undefined&&item.mod!==0&&<small>{item.base} {signed(item.mod)}</small>}</span><time><FiClock aria-hidden="true"/>{item.time}</time></li>)}</ol>:<p className="dice-empty">Les résultats de vos prochains lancers apparaîtront ici.</p>}</section>
+    <footer className="dice-footer">Renblood · La table de jeu<span>{isAdmin?"Administration des lancers":"Vue des joueurs"}</span></footer>
+  </div></main>;
 }

@@ -194,12 +194,12 @@ export default function TalentSelection() {
             >
               {/* Image de fond */}
               <div className="h-40 w-full overflow-hidden relative">
-                <div className="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent z-10" />
+
                 <img
-                  src={meta.image || `/metiers/${key}.png`}
+                  src={meta.image || `/metiers/${key}.svg`}
                   alt={meta.name}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  onError={(e) => e.target.src = "/metiers/default.png"} 
+                  className="w-full h-full object-contain p-8 transition-transform duration-500 group-hover:scale-105"
+                  onError={(e) => { if (!e.currentTarget.src.endsWith("/metiers/default.svg")) e.currentTarget.src = "/metiers/default.svg"; }}
                 />
                 
                 {/* Badge Niveau */}

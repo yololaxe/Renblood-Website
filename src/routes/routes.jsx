@@ -49,6 +49,7 @@ const WikiPeople = lazy(() => import("../pages/histoires/WikiPeople.jsx"));
 const WikiPerson = lazy(() => import("../pages/histoires/WikiPerson.jsx"));
 const WikiFamily = lazy(() => import("../pages/histoires/WikiFamily.jsx"));
 const WikiPlace = lazy(() => import("../pages/histoires/WikiPlace.jsx"));
+const Studio = lazy(() => import("../pages/studio/Studio.jsx"));
 const AdminDashboard = lazy(() => import("../pages/adminDashboard/AdminDashboard.jsx"));
 const SessionPlayersFuturesPage = lazy(() => import("../pages/adminDashboard/SessionPlayers.jsx"));
 const MoneyReport = lazy(() => import("../pages/adminDashboard/reporting/MoneyReport.jsx"));
@@ -97,7 +98,7 @@ const PlayerCounterHistoryPage = lazy(() => import("../pages/markets/PlayerMarke
   default: m.PlayerCounterHistoryPage
 })));
 const MerchantNotebook = lazy(() => import("../pages/markets/MerchantNotebook.jsx"));
-const routes = [{path:"/marchand",element:<MerchantNotebook/>,private:true},{path:"/admin/marchand",element:<MerchantNotebook/>,private:true,requiredRole:"Admin"},{path:"/admin/characters",element:<CharacterDirectory/>,private:true,requiredRole:"Admin"},{ path: "/cadastre", element: <Cadastre />, private: true }, { path: "/admin/cadastre", element: <Cadastre />, private: true, requiredRole: "Admin" }, {
+const routes = [{path:"/admin/atelier",element:<Studio/>,private:true,requiredRole:"Admin"},{path:"/marchand",element:<MerchantNotebook/>,private:true},{path:"/admin/marchand",element:<MerchantNotebook/>,private:true,requiredRole:"Admin"},{path:"/admin/characters",element:<CharacterDirectory/>,private:true,requiredRole:"Admin"},{ path: "/cadastre", element: <Cadastre />, private: true }, { path: "/admin/cadastre", element: <Cadastre />, private: true, requiredRole: "Admin" }, {
   path: "/histoires/chronologie",
   element: <WikiChronology />
 }, {

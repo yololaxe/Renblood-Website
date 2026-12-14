@@ -1,3 +1,4 @@
+import { profileEntry, PROFILE_SETTINGS_PATH } from "../services/profileNavigation";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaBook, FaMapMarkerAlt, FaSearch, FaScroll, FaTimes, FaUser, FaWrench } from "react-icons/fa";
@@ -226,7 +227,8 @@ export default function GlobalSearch({
 }) {
   const {
     userId,
-    userRank
+    userRank,
+    onboarding
   } = useUser();
   const wikiRevision = useSyncExternalStore(subscribeWiki, getWikiRevision, getWikiRevision);
   const navigate = useNavigate();
@@ -311,14 +313,19 @@ export default function GlobalSearch({
   const results = useMemo(() => {
     const allowedAuthenticatedPages = userId ? authenticatedPages.filter(page => roleHierarchy[userRank] >= roleHierarchy[page.minRole]) : [];
     const pages = [...(userId ? [{
-      label: "Mon profil",
-      description: "Identité RP et comptes associés",
-      path: "/account/profile",
+      label: profileEntry(onboarding).label,
+      description: profileEntry(onboarding).description,
+      path: profileEntry(onboarding).path,
+      type: "Page"
+    }, {
+      label: "Modifier ma fiche",
+      description: "Apparence, présentation et comptes associés",
+      path: PROFILE_SETTINGS_PATH,
       type: "Page"
     }] : []), ...publicPages, ...allowedAuthenticatedPages, ...(isAdmin ? adminPages : [])];
     const allResults = [...shortcutResults, ...pages, ...getStaticContentResults(), ...dynamicResults];
     return searchWiki(allResults, query, query.trim() ? 20 : 12);
-  }, [dynamicResults, isAdmin, query, userId, userRank, wikiRevision]);
+  }, [dynamicResults, isAdmin, query, userId, userRank, wikiRevision, onboarding]);
   const selectResult = result => {
     onClose();
     navigate(result.path);

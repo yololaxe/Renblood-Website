@@ -26,7 +26,7 @@ export default function AdminDashboard() {
       });
     }
   }, [userRank, navigate]);
-  const quickActions = [{label:"Personnages & profils de jeu",icon:<FaUsers/>,path:"/admin/characters",color:"bg-amber-800 hover:bg-amber-700"},{ label: "Cadastre & terrains", icon: <FaGlobe />, path: "/admin/cadastre", color: "bg-amber-800 hover:bg-amber-700" }, {
+  const quickActions = [{label:"Atelier des aventures",icon:<FaScroll/>,path:"/admin/atelier",color:"bg-emerald-900 hover:bg-emerald-800"},{label:"Personnages & profils de jeu",icon:<FaUsers/>,path:"/admin/characters",color:"bg-amber-800 hover:bg-amber-700"},{ label: "Cadastre & terrains", icon: <FaGlobe />, path: "/admin/cadastre", color: "bg-amber-800 hover:bg-amber-700" }, {
     label: "Inscriptions & identités",
     icon: <FaUserPlus />,
     path: "/admin/registration",

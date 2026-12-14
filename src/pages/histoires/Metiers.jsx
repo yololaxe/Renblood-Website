@@ -33,7 +33,7 @@ function JobCard({ job, level, xp, highlighted }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             whileHover={{ y: -5 }}
-            className="flex flex-col h-full rounded-sm shadow-none overflow-hidden cursor-pointer bg-[#1b1b17] border border-stone-700 hover:border-teal-500/50 transition-all group"
+            className="flex flex-col h-full rounded-3xl shadow-none overflow-hidden bg-[#182019] border border-[#84966f]/25 hover:border-[#d5c28e]/60 transition-all group"
         >
             {/* Niveau du joueur, si > 0 */}
             {level > 0 && (
@@ -45,43 +45,18 @@ function JobCard({ job, level, xp, highlighted }) {
                 </div>
             )}
 
-            <button
-                className="w-full text-left focus:outline-none relative"
-                onClick={() => setOpen(o => !o)}
-            >
-                <div className="relative h-48 overflow-hidden">
-                    <img
-                        src={job.image}
-                        alt={job.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent opacity-90" />
-                    
-                    <div className="absolute bottom-0 left-0 p-4 w-full">
-                        <h3 className="text-white text-xl font-bold drop-shadow-md group-hover:text-teal-400 transition-colors">{job.name}</h3>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                            {job.mods.length > 0
-                                ? job.mods.slice(0, 3).map(mod => <Badge key={mod}>{mod}</Badge>)
-                                : <Badge>Aucun mod</Badge>
-                            }
-                            {job.mods.length > 3 && <Badge>+{job.mods.length - 3}</Badge>}
-                        </div>
-                    </div>
-
-                    <motion.div
-                        className="absolute inset-0 flex items-center justify-center text-white text-4xl opacity-0 transition-opacity bg-black/30 backdrop-blur-sm"
-                        initial={{ opacity: 0 }}
-                        whileHover={{ opacity: 1 }}
-                    >
-                        {open ? <FiChevronUp /> : <FiChevronDown />}
-                    </motion.div>
+            <button type="button" className="w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#d5c28e] focus-visible:-outline-offset-4 relative p-6" aria-expanded={open} aria-controls={`job-details-${job.id}`} onClick={() => setOpen(o => !o)}>
+                <div className="flex items-center justify-between mb-5">
+                    <img src={job.image} alt="" loading="lazy" width="72" height="72" className="w-[72px] h-[72px] object-contain"/>
+                    <span className="text-[#a8b48f] mt-8" aria-hidden="true">{open ? <FiChevronUp/> : <FiChevronDown/>}</span>
                 </div>
+                <h3 className="text-[#e7dfc7] text-xl font-normal font-serif group-hover:text-[#d5c28e] transition-colors">{job.name}</h3>
+                <div className="mt-3 flex flex-wrap gap-1">{job.mods.length ? job.mods.slice(0,3).map(mod => <Badge key={mod}>{mod}</Badge>) : <Badge>Minecraft</Badge>}{job.mods.length > 3 && <Badge>+{job.mods.length-3}</Badge>}</div>
             </button>
 
             <AnimatePresence>
                 {open && (
-                    <motion.div
+                    <motion.div id={`job-details-${job.id}`}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}

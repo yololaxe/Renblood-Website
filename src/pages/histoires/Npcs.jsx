@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import axios from "../../services/axiosInstance";
 import RealmHeader from "../../components/RealmHeader";
 import { deletionTarget, npcError } from "../../services/npcActions.mjs";
 import { npcDirectory, selectedNpcOption } from "../../services/npcSelection.mjs";
@@ -93,6 +94,13 @@ export default function Npcs() {
   }, []);
 
   const isAdmin = userRank === "Admin";
+  const [shops,setShops]=useState([]);
+  useEffect(()=>{
+    if(!isAdmin||!isEditing)return;
+    let active=true;
+    axios.get("/api/economy/v1/npc/shops").then(({data})=>{if(active)setShops(data.shops)}).catch(()=>{if(active)setShops([])});
+    return ()=>{active=false};
+  },[isAdmin,isEditing]);
   useEffect(()=>{const id=searchParams.get("npc");const npc=npcs.find(n=>n.npc_id===id);if(npc&&isAdmin){setFormData(npc);setIsEditing(true);}},[searchParams,npcs,isAdmin]);
   const regionsList = getRegions();
   const directory = useMemo(() => npcDirectory(npcs, { includeArchived: isAdmin }), [npcs, isAdmin]);
@@ -683,6 +691,13 @@ export default function Npcs() {
                   />
                 </div>
                 <div className="flex items-center gap-4">
+                <label className="block text-sm">Boutique liée · Maj + clic droit
+                    <select className="block w-full bg-stone-800 p-2" name="shop_id" value={formData.shop_id||""} onChange={handleFormChange}>
+                      <option value="">Aucune · dialogue uniquement</option>
+                      {formData.shop_id&&!shops.some(s=>s.id===formData.shop_id)&&<option value={formData.shop_id}>{formData.shop_id}</option>}
+                      {shops.map(s=><option key={s.id} value={s.id}>{s.name}{s.active?"":" · fermée"}</option>)}
+                    </select>
+                  </label>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" name="enabled" checked={formData.enabled} onChange={handleFormChange} className="w-4 h-4" />
                     <span className="text-sm text-stone-300">Activé</span>

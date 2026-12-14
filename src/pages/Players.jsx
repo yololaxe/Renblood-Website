@@ -1,3 +1,4 @@
+import CharacterPortrait from "../components/character/CharacterPortrait";
 import RealmHeader from "../components/RealmHeader";
 // src/pages/Players.jsx
 import { useEffect, useState } from "react";
@@ -51,7 +52,7 @@ export default function Players() {
       <div className="realm-toolbar"><label className="realm-search"><FaSearch /><span className="sr-only">Rechercher un joueur</span><input placeholder="Un nom, un personnage…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} /></label><p className="realm-count" aria-live="polite">{loading ? "Chargement du registre…" : `${filteredPlayers.length} personnage${filteredPlayers.length > 1 ? "s" : ""}`}</p></div>
       {loading ? <p className="realm-empty" role="status">Ouverture du registre…</p> : !filteredPlayers.length ? <div className="realm-empty"><p>Aucun personnage ne correspond à cette recherche.</p><button className="realm-action mt-4" onClick={() => setSearchTerm("")}>Effacer la recherche</button></div> : <div className="realm-register">
         {filteredPlayers.map((player,index) => <motion.article key={player.id || player.pseudo_minecraft} className="realm-citizen" initial={{opacity:0}} whileInView={{opacity:1}} viewport={{once:true,amount:.15}} transition={{duration:.4,delay:Math.min(index % 3 * .06,.12)}}>
-          <div className="realm-avatar"><FaUserCircle size={28} />{player.discord_avatar ? <img onError={e => { e.currentTarget.style.display = "none"; }} loading="lazy" src={`https://cdn.discordapp.com/avatars/${player.discord_id}/${player.discord_avatar}.png`} alt="" /> : null}</div>
+          <div className="realm-avatar"><CharacterPortrait avatar={player.avatar} portrait={player.portrait} /></div>
           <div className="min-w-0"><span className="realm-rank">{player.rank}</span><h2>{player.pseudo_minecraft || "Sans nom"}</h2><p>{player.description || "Une histoire reste à écrire."}</p><dl><div><dt>Identité</dt><dd>{[player.name,player.surname].filter(Boolean).join(" ") || "Non renseignée"}</dd></div><div><dt>Divinité</dt><dd>{player.divin || "Aucune"}</dd></div></dl></div>
         </motion.article>)}
       </div>}

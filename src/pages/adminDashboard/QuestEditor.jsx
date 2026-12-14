@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { npcOptions, selectedNpcOption } from "../../services/npcSelection.mjs";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Tree from "react-d3-tree";
@@ -342,7 +343,7 @@ const ObjectivesEditor = ({ objectives, onChange, npcs }) => {
     let newObj = { type, target: {} };
     switch (type) {
       case "ITEM": newObj.target.items = []; break;
-      case "LOCATION": newObj.target.coord = "x:0 y:0 z:0 r:5"; break;
+      case "LOCATION": newObj.target.coord = ""; break;
       case "TALK": newObj.target.npcId = ""; break;
       case "CONSTRUCTION": newObj.validation = "ADMIN"; break;
       case "RP": newObj.validation = "ADMIN"; break;
@@ -407,6 +408,10 @@ const ObjectivesEditor = ({ objectives, onChange, npcs }) => {
             }`}>{obj.type}</span>
           </div>
 
+          <label className="text-sm">Consigne du journal
+            <input className="block bg-stone-900 w-full p-2" value={obj.description || ""} onChange={e=>handleUpdateObjective(idx,{description:e.target.value})}/>
+          </label>
+          {obj.type === "ITEM" && <NpcSelector value={obj.target?.npcId || ""} onChange={npcId=>handleUpdateTarget(idx,{npcId})} npcs={npcs} label="Destinataire · par défaut, PNJ de fin" allowDummy={false}/>}
           {obj.type === "ITEM" && (
             <ItemListEditor 
               items={obj.target?.items || []}
@@ -417,7 +422,7 @@ const ObjectivesEditor = ({ objectives, onChange, npcs }) => {
 
           {obj.type === "LOCATION" && (
             <div>
-              <label className="block text-xs text-stone-400 mb-1">Coordonnées (format: x:0 y:0 z:0 r:5)</label>
+              <label className="block text-xs text-stone-400 mb-1">Coordonnées X Y Z · tolérance d’un bloc par axe</label>
               <input 
                 type="text" 
                 value={obj.target?.coord || ""}
@@ -684,6 +689,7 @@ export default function QuestEditor() {
 
   const handleSave = async () => {
     try {
+      if (!window.confirm("Cet éditeur modifie directement le catalogue visible des joueurs. Enregistrer en ligne ?")) return;
       const payload = getQuestPayload(formData);
       const savedQuest = isCreating
         ? await createQuest(payload)
@@ -928,12 +934,13 @@ export default function QuestEditor() {
     <div className="h-screen w-full bg-[#11110f] text-white flex flex-col relative overflow-hidden">
       
       {/* Toolbar */}
-      <div className="absolute top-4 left-4 z-10 flex gap-2">
+      <div className="absolute top-4 left-4 right-4 z-10 flex flex-wrap gap-2">
+        <Link className="rounded-full bg-amber-800 px-4 py-2" to="/admin/atelier">Atelier · préparer une aventure</Link>
         <button 
           onClick={() => handleCreateClick()}
           className="flex items-center gap-2 bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded-lg shadow-none font-bold transition"
         >
-          <FaPlus /> Nouvelle Quête
+          <FaPlus /> Création directe
         </button>
       </div>
 

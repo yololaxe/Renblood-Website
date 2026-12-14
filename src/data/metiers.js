@@ -6,7 +6,7 @@ export const categories = [
       {
         id: 'lumberjack',
         name: 'Bûcheron',
-        image: '/metiers/lumberjack.png',
+        image: '/metiers/lumberjack.svg',
         description:
           'Coupe et collecte le bois dans les forêts, fournissant une ressource cruciale pour la construction, le chauffage et la fabrication d\'outils.',
         difficulty: 'Facile',
@@ -16,7 +16,7 @@ export const categories = [
       {
         id: 'artisan',
         name: 'Artisan',
-        image: '/metiers/artisan.png',
+        image: '/metiers/artisan.svg',
         description:
           'Travaille le bois pour créer meubles, charpentes, outils et autres objets du quotidien.',
         difficulty: 'Moyenne',
@@ -26,7 +26,7 @@ export const categories = [
       {
         id: 'naval_architect',
         name: 'Architecte naval',
-        image: '/metiers/naval_architect.png',
+        image: '/metiers/naval_architect.svg',
         description:
           'Construit et répare des navires, essentiels pour le commerce, l\'exploration et la défense.',
         difficulty: 'Difficile',
@@ -36,7 +36,7 @@ export const categories = [
       {
         id: 'carpenter',
         name: 'Charpentier',
-        image: '/metiers/carpenter.png',
+        image: '/metiers/carpenter.svg',
         description:
           'Expert dans la construction de charpentes et de toits, fabrique tous les éléments en bois d’une construction.',
         difficulty: 'Facile',
@@ -51,7 +51,7 @@ export const categories = [
       {
         id: 'miner',
         name: 'Mineur',
-        image: '/metiers/miner.png',
+        image: '/metiers/miner.svg',
         description:
           'Extrait minerais et pierres précieuses, fournissant des matériaux indispensables aux autres métiers.',
         difficulty: 'Facile',
@@ -61,7 +61,7 @@ export const categories = [
       {
         id: 'blacksmith',
         name: 'Forgeron',
-        image: '/metiers/blacksmith.png',
+        image: '/metiers/blacksmith.svg',
         description:
           'Artisan spécialisé dans le travail des métaux : armes, armures, outils et objets métalliques.',
         difficulty: 'Difficile',
@@ -71,7 +71,7 @@ export const categories = [
       {
         id: 'glassmaker',
         name: 'Verrier',
-        image: '/metiers/glassmaker.png',
+        image: '/metiers/glassmaker.svg',
         description:
           'Fabrique objets en verre : vitres, bouteilles et ornements divers.',
         difficulty: 'Moyen',
@@ -81,7 +81,7 @@ export const categories = [
       {
         id: 'mason',
         name: 'Maçon',
-        image: '/metiers/mason.png',
+        image: '/metiers/mason.svg',
         description:
           'Coupe et façonne la pierre pour la construction de bâtiments, statues et autres structures durables.',
         difficulty: 'Facile',
@@ -96,7 +96,7 @@ export const categories = [
       {
         id: 'farmer',
         name: 'Fermier',
-        image: '/metiers/farmer.png',
+        image: '/metiers/farmer.svg',
         description:
           'Cultive terres et jardins pour produire céréales, légumes et fruits.',
         difficulty: 'Facile',
@@ -106,7 +106,7 @@ export const categories = [
       {
         id: 'breeder',
         name: 'Éleveur',
-        image: '/metiers/breeder.png',
+        image: '/metiers/breeder.svg',
         description:
           'Élève et soigne animaux domestiques (bétail, volaille, etc.) pour produits alimentaires.',
         difficulty: 'Moyenne',
@@ -116,7 +116,7 @@ export const categories = [
       {
         id: 'fisherman',
         name: 'Pêcheur',
-        image: '/metiers/fisherman.png',
+        image: '/metiers/fisherman.svg',
         description:
           'Capture poissons et autres ressources aquatiques pour l’alimentation.',
         difficulty: 'Facile',
@@ -126,7 +126,7 @@ export const categories = [
       {
         id: 'innkeeper',
         name: 'Aubergiste',
-        image: '/metiers/innkeeper.png',
+        image: '/metiers/innkeeper.svg',
         description:
           'Gère une auberge : hébergement, nourriture et boissons pour voyageurs et locaux.',
         difficulty: 'Dificile',
@@ -141,7 +141,7 @@ export const categories = [
       {
         id: 'transporter',
         name: 'Transporteur',
-        image: '/metiers/transporter.png',
+        image: '/metiers/transporter.svg',
         description:
           'Assure le déplacement de marchandises et de personnes, vital pour le commerce.',
         difficulty: 'Facile',
@@ -151,7 +151,7 @@ export const categories = [
       {
         id: 'guard',
         name: 'Garde',
-        image: '/metiers/guard.png',
+        image: '/metiers/guard.svg',
         description:
           'Protège les habitants des attaques de bandits et de monstres, peut servir un seigneur.',
         difficulty: 'Moyenne',
@@ -161,7 +161,7 @@ export const categories = [
       {
         id: 'merchant',
         name: 'Marchand',
-        image: '/metiers/merchant.png',
+        image: '/metiers/merchant.svg',
         description:
           'Vend objets, nourriture et terres tout en recherchant les meilleures affaires.',
         difficulty: 'Difficile',
@@ -171,7 +171,7 @@ export const categories = [
       {
         id: 'explorer',
         name: 'Explorateur',
-        image: '/metiers/explorer.png',
+        image: '/metiers/explorer.svg',
         description:
           'Organise et mène des expéditions pour découvrir de nouveaux horizons.',
         difficulty: 'Difficile',
@@ -186,7 +186,7 @@ export const specials = [
   {
     id: 'builder',
     name: 'Builder',
-    image: '/metiers/builder.png',
+    image: '/metiers/builder.svg',
     description:
       'Construit tout type de bâtiment, piliers majeurs de la vie du royaume.',
     difficulty: 'Facile',
@@ -196,7 +196,7 @@ export const specials = [
   {
     id: 'bestiary',
     name: 'Bestiaire',
-    image: '/metiers/bestiary.png',
+    image: '/metiers/bestiary.svg',
     description:
       'Élève créatures variées (chiens, dragons, chevaux), du dressage à l’adoration.',
     difficulty: 'Moyenne',
@@ -206,7 +206,7 @@ export const specials = [
   {
     id: 'politician',
     name: 'Politique',
-    image: '/metiers/politician.png',
+    image: '/metiers/politician.svg',
     description:
       'Gère les affaires du royaume : diplomatie, lois et débats publics.',
     difficulty: 'Difficile',
@@ -217,7 +217,7 @@ export const specials = [
   {
     id: 'banker',
     name: 'Banquier',
-    image: '/metiers/banker.png',
+    image: '/metiers/banker.svg',
     description:
       'Gère argent et crédit, prête et conserve les dépôts pour le royaume.',
     difficulty: 'Moyenne',

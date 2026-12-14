@@ -1,3 +1,4 @@
+import { profileEntry } from "../services/profileNavigation";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { auth, signOut } from "../data/firebaseConfig";
@@ -30,7 +31,8 @@ export default function Navbar() {
   const staffButton = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { firebaseUser: user, setUserId, setUserRank, userRank } = useUser();
+  const { firebaseUser: user, setUserId, setUserRank, userRank, onboarding } = useUser();
+  const account = profileEntry(onboarding);
   const isStaff = Boolean(user && ["Moderateur", "Admin"].includes(userRank));
   useEffect(() => {
     const shortcut = event => {
@@ -88,7 +90,7 @@ export default function Navbar() {
                 onClick={() => setStaffOpen(value => !value)}>Équipe <FaChevronDown aria-hidden="true" /></button>
               {staffOpen && <nav id="kingdom-staff-links" className="kingdom-staff-links" aria-label="Outils de l’équipe">{staffLinks}</nav>}
             </div>}
-            <NavLink to="/account/profile" className="kingdom-account" aria-label="Mon profil"><span className="kingdom-account-mark" aria-hidden="true">{(user.displayName || "R").charAt(0)}</span><span className="kingdom-account-label">Mon profil</span></NavLink>
+            <NavLink to={account.path} className="kingdom-account" aria-label={account.label}><span className="kingdom-account-mark" aria-hidden="true">{(user.displayName || "R").charAt(0)}</span><span className="kingdom-account-label">{account.label}</span></NavLink>
             <button className="kingdom-logout" onClick={logout}>Déconnexion</button>
           </> : <NavLink to="/auth" className="kingdom-account">Connexion <span aria-hidden="true">↗</span></NavLink>}
           <button className="kingdom-menu-toggle kingdom-icon" aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={mobileOpen} aria-controls="main-mobile-navigation" onClick={() => { setStaffOpen(false); setMobileOpen(v => !v); }}>{mobileOpen ? <HiX /> : <HiMenu />}</button>

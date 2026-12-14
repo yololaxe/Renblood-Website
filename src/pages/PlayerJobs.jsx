@@ -1,3 +1,4 @@
+import CharacterPortrait from "../components/character/CharacterPortrait";
 // src/pages/PlayerJobs.jsx
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -91,11 +92,7 @@ export default function PlayerJobs() {
                 <div className="max-w-[1520px] mx-auto flex items-center gap-6">
                     
                     <div className="w-20 h-20 rounded-full bg-stone-800 flex items-center justify-center overflow-hidden border-4 border-stone-600">
-                        {player.discord_avatar ? (
-                            <img src={`https://cdn.discordapp.com/avatars/${player.discord_id}/${player.discord_avatar}.png`} alt="Avatar" className="w-full h-full object-cover" />
-                        ) : (
-                            <FaUserCircle size={40} className="text-stone-400" />
-                        )}
+                        <CharacterPortrait avatar={player.avatar} portrait={player.portrait} />
                     </div>
                     
                     <div>

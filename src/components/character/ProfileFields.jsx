@@ -1,6 +1,7 @@
 import CharacterPortrait from "./CharacterPortrait";
+import AvatarCustomizer from "./AvatarCustomizer";
 
-export function IdentityFields({ fields, setFields, errors, settings, portraitOptions }) {
+export function IdentityFields({ fields, setFields, errors, settings, avatarRevision, showAvatar = true }) {
   const change = event => setFields(old => ({ ...old, [event.target.name]: event.target.value }));
   const labels = { name: "Prénom RP", surname: "Nom RP", origin: "Origine du personnage", description: "Présentation" };
   return <><div className="registration-fields">{["name", "surname", "origin", "description"].map(key =>
@@ -14,18 +15,14 @@ export function IdentityFields({ fields, setFields, errors, settings, portraitOp
         {errors[key] || (key === "origin" ? "Une origine RP, sans attribution automatique de ville ou de maison." : key === "description" ? `${fields.description.length} / 2 000 caractères` : "Votre identité dans le royaume, pas votre identité Google.")}
       </small>
     </label>)}</div>
-    <fieldset className="registration-portraits"><legend>Votre portrait</legend><p className="registration-muted">Un choix visuel, modifiable ensuite, sans effet sur vos capacités.</p>
-      <div className="registration-portrait-options">{portraitOptions.filter(item => settings.portraits.includes(item.id) || item.id === fields.portrait).map(item =>
-        <label key={item.id} className={fields.portrait === item.id ? "is-selected" : ""}>
-          <input type="radio" name="portrait" value={item.id} checked={fields.portrait === item.id} onChange={change} />
-          <CharacterPortrait portrait={item.id} /><span>{item.label}</span>
-        </label>)}</div>{errors.portrait && <p className="registration-error-text" role="alert">{errors.portrait}</p>}
-    </fieldset></>;
+    {showAvatar && <AvatarCustomizer key={avatarRevision} value={fields.avatar} portrait={fields.portrait} name={[fields.name, fields.surname].filter(Boolean).join(" ")} error={errors.avatar}
+      onChange={avatar => setFields(old => ({ ...old, avatar }))} />}</>;
+
 }
 
-export function CharacterPreview({ fields, minecraft, rank, rankLabel = "Rang actuel" }) {
+export function CharacterPreview({ fields, minecraft, rank, rankLabel = "Rang actuel", showPortrait = true }) {
   return <aside className="registration-preview" aria-label="Aperçu du personnage">
-    <p className="realm-eyebrow">Le registre / Votre empreinte</p><CharacterPortrait portrait={fields.portrait} />
+    <p className="realm-eyebrow">Le registre / Votre empreinte</p>{showPortrait && <CharacterPortrait portrait={fields.portrait} avatar={fields.avatar} />}
     <h2>{fields.name || "Votre prénom"}<br /><em>{fields.surname || "Votre nom"}</em></h2>
     <p className="registration-preview-origin">{fields.origin || "Une histoire à écrire"}</p>
     <p className="registration-biography">{fields.description || "Le premier chapitre vous appartient."}</p>

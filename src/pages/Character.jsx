@@ -1,10 +1,14 @@
-import CharacterPortrait from "../components/character/CharacterPortrait";
+import { PROFILE_SETTINGS_PATH } from "../services/profileNavigation";
+import LivingPortrait from "../components/character/LivingPortrait";
 import { useUser } from "../context/UserContext";
-import RealmHeader from "../components/RealmHeader";
+import CharacterJobRow from "../components/character/CharacterJobRow";
+import CharacterLicenceDialog from "../components/character/CharacterLicenceDialog";
+import "../components/character/character-sheet.css";
+import { FiMapPin, FiEdit3, FiArrowUpRight, FiArrowDownRight, FiFileText } from "react-icons/fi";
 // src/pages/Character.jsx
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { listenToAuthChanges } from "../data/firebaseConfig";
 import {
   getPlayerFullProfile,
@@ -16,7 +20,6 @@ import {
   managePlayerLicences,
 } from "../services/api";
 import { MoneyDisplay } from "../components/MoneyDisplay";
-import ToolTip from "../components/Tooltip";
 import Toast from "../components/Toast";
 import LoadingButton from "../components/LoadingButton";
 import StatCard from "../components/character/StatCard";
@@ -128,50 +131,13 @@ function xpForLevel(targetLevel) {
 
 // --- COMPOSANTS UI ---
 
-const JobCard = ({ label, xp, level, maxLevel, nextXp, image }) => {
-  const isMaxed = level >= maxLevel;
-  const prevXp = xpForLevel(level) || 0;
-  const progressPercent = isMaxed 
-    ? 100 
-    : Math.min(100, Math.max(0, ((xp - prevXp) / (nextXp - prevXp)) * 100));
-
-  return (
-    <div className="h-full bg-[#191916] p-4 rounded-sm border border-stone-700 shadow-sm hover:shadow-md transition-all group relative overflow-hidden flex flex-col justify-between">
-      {/* Background Image (Optional, low opacity) */}
-      {image && (
-        <div 
-          className="absolute inset-0 opacity-5 group-hover:opacity-10 transition-opacity bg-cover bg-center pointer-events-none"
-          style={{ backgroundImage: `url(${image})` }}
-        />
-      )}
-      
-      <div className="relative z-10">
-        <div className="flex justify-between items-center mb-2">
-          <h4 className="font-bold text-white text-lg">{label}</h4>
-          <span className="text-xs font-mono bg-stone-950 px-2 py-1 rounded text-amber-300 border border-stone-600">
-            Lvl {level}
-          </span>
-        </div>
-        
-        {/* Progress Bar */}
-        <div className="w-full h-3 bg-stone-950 rounded-full overflow-hidden border border-stone-700">
-          <div 
-            className={`h-full transition-all duration-500 ${isMaxed ? 'bg-gradient-to-r from-yellow-500 to-yellow-300' : 'bg-amber-800'}`}
-            style={{ width: `${progressPercent}%` }}
-          />
-        </div>
-        
-        <div className="flex justify-between text-xs text-stone-400 mt-1">
-          <span>{xp === -1 ? "Verrouillé" : `${xp} XP`}</span>
-          <span>{isMaxed ? "Max" : `${nextXp} XP`}</span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 export default function Character() {
   const { onboarding } = useUser();
+  const reduced = useReducedMotion();
+  const [expandedBio, setExpandedBio] = useState(false);
+  const [requestVersion, setRequestVersion] = useState(0);
+  const reveal = (delay = 0) => reduced ? { initial:false } : { initial:{opacity:0,y:18}, whileInView:{opacity:1,y:0}, viewport:{once:true,amount:.12}, transition:{duration:.65,delay,ease:[.22,1,.36,1]} };
+  const jump = (event, target) => {const node=document.getElementById(target);if(node){event.preventDefault();node.scrollIntoView({behavior:reduced ? "auto":"smooth",block:"start"});}};
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [player, setPlayer] = useState(null);
@@ -213,7 +179,7 @@ export default function Character() {
         let cached = null;
         try {
           const candidate = JSON.parse(sessionStorage.getItem("mcFullProfile") || "null");
-          if (candidate?.id === user.uid) cached = candidate;
+          if (candidate?.id === user.uid && requestVersion === 0) cached = candidate;
         } catch { sessionStorage.removeItem("mcFullProfile"); }
         const [data, discord] = await Promise.all([
           cached ? Promise.resolve(cached) : getPlayerFullProfile(user.uid),
@@ -231,17 +197,17 @@ export default function Character() {
           } catch { if (current === generation) setLicences([]); }
         }
       } catch {
-        if (current === generation) setError("Impossible de charger votre personnage. Réessayez depuis Mon profil.");
+        if (current === generation) setError("Votre fiche n’a pas pu être chargée. Vous pouvez réessayer.");
       } finally { if (current === generation) setLoading(false); }
     });
     return () => { generation++; unsub(); };
-  }, [navigate]);
+  }, [navigate, requestVersion]);
 
   const handleReloadStats = async () => {
     if (!userId) return;
     setRefreshing(true);
-    await initializeStatsBonus(userId);
     try {
+      await initializeStatsBonus(userId);
       const full = await getPlayerFullProfile(userId);
       sessionStorage.setItem("mcFullProfile", JSON.stringify(full));
       setPlayer(full);
@@ -273,13 +239,8 @@ export default function Character() {
     }
   };
 
-  if (loading)
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-stone-950">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-yellow-500"></div>
-      </div>
-    );
-  if (error) return <p className="text-red-400 text-center mt-10 text-xl">{error}</p>;
+  if (loading) return <main className="realm-page character-page"><div className="character-loading" role="status"><span className="character-loading-mark" aria-hidden="true"><FaCrown/></span><p>Ouverture de votre fiche…</p></div></main>;
+  if (error) return <main className="realm-page character-page"><div className="character-error" role="alert"><p>{error}</p><button className="character-button" onClick={()=>setRequestVersion(n=>n+1)}>Réessayer</button></div></main>;
 
   const {
     pseudo_minecraft,
@@ -289,339 +250,104 @@ export default function Character() {
     surname,
     money,
     divin,
-    traits = [],
-    actions = [],
+    traits: rawTraits = [],
+    actions: rawActions = [],
     real_charact = {},
     experiences = {},
   } = player;
 
+  const traits = Array.isArray(rawTraits) ? rawTraits : [];
+  const actions = Array.isArray(rawActions) ? rawActions : [];
   const getStatDetails = (key) => {
-    const base = player[key] || 0;
+    const base = Number(player[key]) || 0;
     const bonuses = Array.isArray(real_charact[key])
       ? real_charact[key]
       : real_charact[key]
       ? [real_charact[key]]
       : [];
-    const totalBonus = bonuses.reduce((sum, bonus) => sum + bonus.count, 0);
+    const totalBonus = bonuses.reduce((sum, bonus) => sum + (Number(bonus?.count) || 0), 0);
 
     const getBonusLabel = (bonus) => {
-      if (bonus.type.startsWith("talent_tree_")) return formatTypeLabel(bonus.type.replace("talent_tree_", ""));
-      if (bonus.type.startsWith("trait_")) {
-        const id = Number(bonus.type.split("_")[1]);
+      const type = String(bonus?.type || "Autre");
+      if (type.startsWith("talent_tree_")) return formatTypeLabel(type.replace("talent_tree_", ""));
+      if (type.startsWith("trait_")) {
+        const id = Number(type.split("_")[1]);
         return traits.find((trait) => trait.id === id)?.Name || "Trait";
       }
-      return bonus.type;
+      return type;
     };
 
     return {
       totalBonus,
       total: base + totalBonus,
-      tooltip: `Base : ${base}` + bonuses.map((bonus) => `, +${bonus.count} (${getBonusLabel(bonus)})`).join("")
+      tooltip: `Base : ${base}` + bonuses.map((bonus) => `, +${Number(bonus?.count) || 0} (${getBonusLabel(bonus)})`).join("")
     };
   };
 
   const inventoryStat = getStatDetails("place");
-  const unlockedJobsCount = Object.values(experiences.jobs || {}).filter(job => job.xp !== -1).length;
+  const unlockedJobsCount = Object.values(experiences?.jobs || {}).filter(job => job && job.xp !== -1).length;
 
-  return (
-    <div className="realm-page">
-      <RealmHeader eyebrow="Le dossier / Personnage" title="Votre place dans le royaume" description="Identité, aptitudes et savoir-faire : retrouvez les détails de votre personnage et sa progression." />
-      {/* --- HERO HEADER --- */}
-      <div className="realm-profile relative border-b border-stone-700">
-        <div className="hidden" />
-        <div className="max-w-[1680px] mx-auto px-5 sm:px-8 lg:px-12 py-8 md:py-12 relative z-10">
-          <div className="flex flex-col items-center gap-6 md:flex-row md:items-start md:gap-8">
-            {/* Avatar */}
-            <div className="relative group flex-shrink-0">
-              <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-stone-700 overflow-hidden shadow-xl bg-stone-950">
-                {onboarding?.profile?.portrait ? <CharacterPortrait portrait={onboarding.profile.portrait} /> : discordInfo?.discord_id ? (
-                  <img
-                    src={`https://cdn.discordapp.com/avatars/${discordInfo.discord_id}/${discordInfo.discord_avatar}.png`}
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-600">
-                    <FaUserCircle size={80} />
-                  </div>
-                )}
-              </div>
-              {/* Discord Status Badge */}
-              <div className={`absolute bottom-2 right-2 w-6 h-6 rounded-full border-2 border-stone-800 ${discordInfo?.discord_id ? 'bg-green-500' : 'bg-gray-500'}`} title={discordInfo?.discord_id ? "Discord Lié" : "Discord Non Lié"} />
-            </div>
+  return <main className="realm-page character-page">
+    <div className="character-shell" aria-hidden={selectedLicence ? true : undefined}>
+      <div className="character-page-heading"><span className="character-kicker">Le registre / Votre personnage</span><span className="character-page-index" aria-hidden="true">I · Renblood</span></div>
+      <header className="character-hero">
+        <motion.figure className="character-portrait-stage" {...reveal(0)}>
+          <div className="character-portrait-halo" aria-hidden="true"><i/><i/><i/></div>
+          <LivingPortrait portrait={onboarding?.profile?.portrait} avatar={onboarding?.profile?.avatar || player.avatar}/>
+          <figcaption><span className={`character-status-dot${onboarding?.profile?.minecraft?.verified ? " is-linked" : ""}`} aria-hidden="true"/>{onboarding?.profile?.minecraft?.verified ? "Présence en jeu associée" : "Une histoire dans le royaume"}</figcaption>
+        </motion.figure>
+        <motion.div className="character-identity" {...reveal(.08)}>
+          <div className="character-identity-meta"><span className="character-rank"><FaCrown aria-hidden="true"/>{rank}</span>{pseudo_minecraft && <span>{pseudo_minecraft}</span>}</div>
+          <h1>{name || "Votre personnage"}<em>{surname}</em></h1>
+          {onboarding?.profile?.origin && <p className="character-origin"><FiMapPin aria-hidden="true"/>{onboarding.profile.origin}</p>}
+          <div className="character-biography"><p className={expandedBio ? "" : "is-collapsed"}>{description || "Aucune présentation renseignée."}</p>{description?.length > 240 && <button type="button" aria-expanded={expandedBio} onClick={() => setExpandedBio(v=>!v)}>{expandedBio ? "Réduire la présentation" : "Lire la présentation"}</button>}</div>
+          <div className="character-hero-actions"><button className="character-button character-button--primary" onClick={() => navigate(PROFILE_SETTINGS_PATH)}><FiEdit3 aria-hidden="true"/>Modifier ma fiche<FiArrowUpRight aria-hidden="true"/></button><LoadingButton className="character-button character-button--quiet" loading={refreshing} loadingLabel="Actualisation…" onClick={handleReloadStats}><FaSync aria-hidden="true"/>Actualiser</LoadingButton></div>
+        </motion.div>
+        <motion.dl className="character-resources" {...reveal(.16)}>
+          <div><dt>Bourse</dt><dd><MoneyDisplay value={money}/></dd></div>
+          <div><dt>Affinité divine</dt><dd><FaMagic aria-hidden="true"/>{divin && divin!=="Aucun" ? divin : "Aucune divinité"}</dd></div>
+          <div><dt>Inventaire</dt><dd><FaBoxOpen aria-hidden="true"/>{inventoryStat.total}<span>places{inventoryStat.totalBonus > 0 ? ` · +${inventoryStat.totalBonus}` : ""}</span></dd></div>
+        </motion.dl>
+      </header>
 
-            {/* Info Principales */}
-            <div className="flex-1 w-full text-center md:text-left space-y-3">
-              <div>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white tracking-tight break-words editorial-title">
-                  {name} <span className="text-amber-300">{surname}</span>
-                </h1>
-                <p className="text-lg sm:text-xl text-amber-200 font-medium mt-1 flex flex-wrap items-center justify-center md:justify-start gap-2">
-                  <span className="bg-blue-900/30 px-3 py-1 rounded-full border border-amber-600/30">{rank}</span>
-                  <span className="text-stone-500">•</span>
-                  <span className="italic text-stone-400 break-all">{pseudo_minecraft}</span>
-                </p>
-              </div>
-              
-              <p className="text-stone-400 max-w-2xl mx-auto md:mx-0 leading-relaxed italic break-words">
-                "{description || "Un aventurier mystérieux..."}"
-              </p>
+      <motion.nav className="character-index" aria-label="Sections de ma fiche" {...reveal(.2)}>
+        {[
+          ["character-jobs",unlockedJobsCount,"Métiers actifs"],
+          ["character-identity",traits.length,"Traits"],
+          ["character-identity",actions.length,"Actions"],
+          ["character-licences",licences.length,"Licences"],
+        ].map(([target,value,label])=><a key={label} href={`#${target}`} onClick={event=>jump(event,target)}><strong>{String(value).padStart(2,"0")}</strong><span>{label}</span><FiArrowDownRight aria-hidden="true"/></a>)}
+      </motion.nav>
 
-              {/* Ressources */}
-              <div className="flex flex-wrap justify-center md:justify-start gap-3 sm:gap-4 mt-4">
-                <div className="bg-stone-950/80 px-4 py-2 rounded-lg border border-stone-600 flex items-center gap-2 shadow-sm">
-                  <MoneyDisplay value={money} />
-                </div>
-                <div className="bg-purple-900/30 px-4 py-2 rounded-lg border border-purple-500/30 flex items-center gap-2 text-purple-200 shadow-sm">
-                  <FaMagic /> <span>{divin || "Aucune divinité"}</span>
-                </div>
-                <ToolTip text={inventoryStat.tooltip}>
-                  <div className="bg-stone-950/80 px-4 py-2 rounded-lg border border-stone-600 flex items-center gap-2 shadow-sm">
-                    <FaBoxOpen className="text-amber-300" />
-                    <span>Inventaire : <strong className="text-white">{inventoryStat.total}</strong></span>
-                    {inventoryStat.totalBonus > 0 && <span className="text-xs text-green-400">+{inventoryStat.totalBonus}</span>}
-                  </div>
-                </ToolTip>
-              </div>
-            </div>
+      <div className="character-main-grid">
+        <motion.section className="character-abilities" id="character-abilities" aria-labelledby="character-abilities-title" {...reveal()}>
+          <div className="character-section-heading"><div><p className="character-kicker">01 / Aptitudes</p><h2 id="character-abilities-title">Vos aptitudes</h2></div><p>Vos valeurs en jeu. <br/>Cliquez sur une valeur pour son détail.</p></div>
+          <div className="character-stat-groups">{Object.entries(STAT_GROUPS).map(([key,group])=><section className="character-stat-group" key={key} data-group={key} aria-label={group.label}><h3><span aria-hidden="true">{group.stats[0].icon}</span>{group.label}</h3><div>{group.stats.map(({key,icon,label})=>{const stat=getStatDetails(key);return <StatCard key={key} icon={icon} label={label} value={stat.total} bonus={stat.totalBonus} tooltip={stat.tooltip}/>;})}</div></section>)}</div>
+        </motion.section>
 
-            {/* Actions Rapides */}
-            <div id="discord" className="flex w-full flex-col gap-3 sm:w-auto md:w-auto">
-              <button className="realm-action" onClick={() => navigate("/account/profile")}>Modifier mon profil</button>
-              <LoadingButton
-                loading={refreshing}
-                loadingLabel="Actualisation..."
-                onClick={handleReloadStats}
-                className="flex items-center justify-center gap-2 bg-stone-800 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition shadow-md"
-              >
-                <FaSync /> Actualiser
-              </LoadingButton>
-              {discordInfo?.discord_id ? (
-                <button
-                  onClick={handleUnlinkDiscord}
-                  className="flex items-center justify-center gap-2 bg-red-900/50 hover:bg-red-800/50 text-red-200 border border-red-800 px-4 py-2 rounded-lg transition text-sm"
-                >
-                  <FaUnlink /> Délier Discord
-                </button>
-              ) : (
-                <button
-                  onClick={handleLinkDiscord}
-                  className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-lg transition shadow-md"
-                >
-                  <FaLink /> Lier Discord
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <aside className="character-aside">
+          <motion.section className="character-personality" id="character-identity" aria-labelledby="character-identity-title" {...reveal(.05)}>
+            <p className="character-kicker">Vos singularités</p><h2 id="character-identity-title">Traits & actions</h2>
+            <div className="character-tags-group"><h3>Traits</h3><div className="character-tags">{traits.length ? traits.map(t=><span key={t.id} className="character-tag"><FaHeartbeat aria-hidden="true"/>{t.Name}</span>) : <p className="character-muted">Aucun trait pour le moment.</p>}</div></div>
+            <div className="character-tags-group"><h3>Actions</h3><div className="character-tags">{actions.length ? actions.map(a=><span key={a.id} className="character-tag character-tag--action"><FaBolt aria-hidden="true"/>{a.Name}</span>) : <p className="character-muted">Aucune action débloquée.</p>}</div></div>
+          </motion.section>
+          <motion.section className="character-social" id="discord" aria-label="Compte Discord" {...reveal(.08)}><span className="character-social-mark" aria-hidden="true"><FaDiscord/></span><div><h3>{discordInfo?.discord_id ? "Discord associé" : "Votre compte Discord"}</h3><p>{discordInfo?.discord_id ? "Votre compte est relié au personnage." : "Associez Discord à votre fiche."}</p></div><button type="button" className="character-social-action" onClick={discordInfo?.discord_id ? handleUnlinkDiscord : handleLinkDiscord}>{discordInfo?.discord_id ? "Délier" : "Associer"}<FiArrowUpRight aria-hidden="true"/></button></motion.section>
+        </aside>
       </div>
 
-      <div className="max-w-[1680px] mx-auto px-5 sm:px-8 lg:px-12 mt-6">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: "Métiers actifs", value: unlockedJobsCount, icon: <FaStar />, color: "text-yellow-400" },
-            { label: "Traits", value: traits.length, icon: <FaHeartbeat />, color: "text-green-400" },
-            { label: "Actions", value: actions.length, icon: <FaBolt />, color: "text-amber-300" },
-            { label: "Licences", value: licences.length, icon: <FaFileContract />, color: "text-purple-400" },
-          ].map(item => (
-            <div key={item.label} className="bg-[#191916]/70 border border-stone-700 rounded-sm px-4 py-3 flex items-center gap-3 shadow-sm">
-              <span className={`text-xl ${item.color}`}>{item.icon}</span>
-              <div>
-                <p className="text-xl font-bold text-white leading-none">{item.value}</p>
-                <p className="text-xs text-stone-400 mt-1">{item.label}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <motion.section className="character-career" id="character-jobs" aria-labelledby="character-jobs-title" {...reveal()}>
+        <div className="character-section-heading"><div><p className="character-kicker">02 / Savoir-faire</p><h2 id="character-jobs-title">Métiers & expérience</h2></div><p>{unlockedJobsCount} métier{unlockedJobsCount>1 ? "s" : ""} actif{unlockedJobsCount>1 ? "s" : ""}</p></div>
+        {unlockedJobsCount ? <div className="character-jobs">{Object.entries(experiences.jobs || {}).filter(([,job])=>job && job.xp!==-1).map(([jobKey,job])=>{const meta=jobMetaMap[jobKey] || {name:jobKey,image:null};return <CharacterJobRow key={jobKey} label={meta.name} image={meta.image} xp={job.xp} level={job.level} maxLevel={EXCEPTIONS.has(jobKey)?20:10} nextXp={xpForLevel(job.level+1) || job.xp} previousXp={xpForLevel(job.level) || 0} reduced={reduced}/>;})}</div> : <div className="character-empty"><FaStar aria-hidden="true"/><p>Aucun métier débloqué.<span>Les métiers débloqués et leur progression apparaîtront dans cette section.</span></p></div>}
+      </motion.section>
 
-      {/* --- MAIN CONTENT --- */}
-      <div className="max-w-[1680px] mx-auto px-5 sm:px-8 lg:px-12 mt-6 grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8">
-        <div className="xl:col-span-8 space-y-8">
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
-              <FaBolt className="text-amber-300" /> Caractéristiques
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch">
-              {Object.entries(STAT_GROUPS).map(([groupKey, group]) => (
-                <div key={groupKey} className={`realm-panel bg-[#191916] rounded-sm p-5 border ${group.border} shadow-none h-full min-h-[260px] flex flex-col`}>
-                  <h3 className={`text-lg font-bold mb-4 ${group.color} border-b border-stone-700 pb-2`}>
-                    {group.label}
-                  </h3>
-                  <div className="space-y-3 flex-1">
-                    {group.stats.map(({ key, icon, label }) => {
-                      const stat = getStatDetails(key);
-
-                      return (
-                        <StatCard 
-                          key={key} 
-                          icon={icon} 
-                          label={label} 
-                          value={stat.total}
-                          bonus={stat.totalBonus}
-                          tooltip={stat.tooltip}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="xl:col-span-4 space-y-6 xl:sticky xl:top-24 xl:self-start">
-          <div className="realm-panel bg-[#191916] rounded-sm p-6 border border-stone-700 shadow-none h-full">
-            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-              🧬 Traits & Actions
-            </h3>
-            
-            <div className="mb-6">
-              <h4 className="text-sm font-bold text-stone-400 uppercase mb-2">Traits</h4>
-              <div className="flex flex-wrap gap-2">
-                {traits.length > 0 ? traits.map((t) => (
-                  <span key={t.id} className="bg-green-900/40 text-green-300 border border-green-700/50 px-3 py-1 rounded-full text-sm">
-                    {t.Name}
-                  </span>
-                )) : <span className="text-stone-500 italic text-sm">Aucun trait</span>}
-              </div>
-            </div>
-
-            <div>
-              <h4 className="text-sm font-bold text-stone-400 uppercase mb-2">Actions</h4>
-              <div className="flex flex-wrap gap-2">
-                {actions.length > 0 ? actions.map((a) => (
-                  <span key={a.id} className="bg-blue-900/40 text-amber-200 border border-blue-700/50 px-3 py-1 rounded-full text-sm">
-                    {a.Name}
-                  </span>
-                )) : <span className="text-stone-500 italic text-sm">Aucune action</span>}
-              </div>
-            </div>
-          </div>
-
-          <div className="realm-panel bg-[#191916] rounded-sm p-6 border border-stone-700 shadow-none h-full">
-            <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-              <FaFileContract className="text-amber-300" /> Licences
-            </h3>
-            
-            <div className="space-y-3 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
-              {licences.length === 0 ? (
-                <p className="text-stone-500 italic text-center py-4">Aucune licence active.</p>
-              ) : (
-                licences.map((lic) => (
-                  <div
-                    key={lic.id}
-                    onClick={() => setSelectedLicence(lic)}
-                    className="bg-stone-800/50 p-3 rounded-lg border border-stone-600 hover:bg-stone-800 hover:border-yellow-500/50 cursor-pointer transition flex items-center gap-3"
-                  >
-                    <div className="bg-[#191916] p-2 rounded-full text-amber-300">
-                      <FaFileContract />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-white font-bold text-sm truncate">{lic.name}</h4>
-                      <p className="text-xs text-stone-400 truncate">Prop: {lic.owner_name}</p>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="xl:col-span-12">
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center gap-2">
-              <FaStar className="text-amber-300" /> Métiers & Expérience
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch">
-              {Object.entries(experiences.jobs || {}).map(([jobKey, job]) => {
-                const meta = jobMetaMap[jobKey] || { name: jobKey, image: null };
-                const xp = job.xp;
-                const lvl = job.level;
-                
-                if (xp === -1) return null;
-
-                const isException = EXCEPTIONS.has(jobKey);
-                const maxLevel = isException ? 20 : 10;
-                const nextXp = xpForLevel(lvl + 1) || xp;
-
-                return (
-                  <JobCard 
-                    key={jobKey}
-                    label={meta.name}
-                    xp={xp}
-                    level={lvl}
-                    maxLevel={maxLevel}
-                    nextXp={nextXp}
-                    image={meta.image}
-                  />
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      </div>
-
-      {/* Modal Licence */}
-      <AnimatePresence>
-        {selectedLicence && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
-            onClick={() => setSelectedLicence(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              className="bg-[#191916] p-6 rounded-sm shadow-none max-w-md w-full border border-stone-600 relative"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                onClick={() => setSelectedLicence(null)}
-                className="absolute top-3 right-3 text-stone-400 hover:text-white transition"
-              >
-                <FaTimes size={20} />
-              </button>
-              <h3 className="text-2xl font-bold text-white mb-6 flex items-center gap-3 border-b border-stone-700 pb-4">
-                <FaFileContract className="text-amber-300" />
-                {selectedLicence.name}
-              </h3>
-              <div className="space-y-4 text-stone-200">
-                <div className="flex justify-between border-b border-stone-700 pb-2">
-                  <span className="font-semibold text-stone-400">Propriétaire</span>
-                  <span>{selectedLicence.owner_name}</span>
-                </div>
-                <div className="flex justify-between border-b border-stone-700 pb-2">
-                  <span className="font-semibold text-stone-400">Exploitant</span>
-                  <span>{selectedLicence.exploitant_name}</span>
-                </div>
-                <div className="flex justify-between border-b border-stone-700 pb-2">
-                  <span className="font-semibold text-stone-400">Prix</span>
-                  <MoneyDisplay value={selectedLicence.price} />
-                </div>
-                <div className="flex justify-between border-b border-stone-700 pb-2">
-                  <span className="font-semibold text-stone-400">Validité</span>
-                  <span className="text-sm">{selectedLicence.start_date} - {selectedLicence.end_date}</span>
-                </div>
-                {selectedLicence.details && (
-                  <div className="mt-4 p-4 bg-stone-800/50 rounded-lg border border-stone-600/50">
-                    <p className="text-sm italic text-stone-300">{selectedLicence.details}</p>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <Toast
-        status={toast.status}
-        message={toast.message}
-        onClose={() => setToast({ status: null, message: "" })}
-      />
+      <motion.section className="character-licences" id="character-licences" aria-labelledby="character-licences-title" {...reveal()}>
+        <div className="character-section-heading"><div><p className="character-kicker">03 / Titres & documents</p><h2 id="character-licences-title">Vos licences</h2></div><p>{licences.length ? "Ouvrez un document pour ses détails." : "Les documents associés à votre personnage."}</p></div>
+        {licences.length ? <div className="character-documents">{licences.map(lic=><motion.button type="button" key={lic.id} className="character-document" whileHover={reduced ? {} : { y:-3 }} onClick={()=>setSelectedLicence(lic)} aria-label={`Consulter la licence ${lic.name}`}><span className="character-document-mark" aria-hidden="true"><FiFileText/></span><span><strong>{lic.name}</strong><small>{lic.owner_name || "Propriétaire non renseigné"}</small></span><FiArrowUpRight aria-hidden="true"/></motion.button>)}</div> : <div className="character-empty"><FiFileText aria-hidden="true"/><p>Aucune licence active.<span>Vos droits et documents seront regroupés ici.</span></p></div>}
+      </motion.section>
+      <footer className="character-footer"><span>Renblood <i>·</i> Registre personnel</span><button type="button" onClick={()=>navigate(PROFILE_SETTINGS_PATH)}>Modifier ma fiche<FiArrowUpRight aria-hidden="true"/></button></footer>
     </div>
-  );
+    <AnimatePresence>{selectedLicence && <CharacterLicenceDialog key={selectedLicence.id} licence={selectedLicence} onClose={()=>setSelectedLicence(null)}/>}</AnimatePresence>
+    <Toast status={toast.status} message={toast.message} onClose={()=>setToast({status:null,message:""})}/>
+  </main>;
+
 }

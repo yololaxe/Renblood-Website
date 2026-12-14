@@ -89,7 +89,7 @@ export default function SupportReceipt() {
           <li><strong>Vérifier l’échange</strong>Recherchez cette référence pour consulter son état : confirmé, annulé ou à vérifier.</li>
           <li><strong>Partager le suivi</strong>Ajoutez une note pour que les autres membres de l’équipe sachent ce qui a été vérifié.</li>
         </ol>
-        <Link to="/histoire#aide-economie">Consulter le guide de l’économie ↗</Link>
+        <Link to="/histoire#guide-regles">Consulter les repères du guide ↗</Link>
       </aside>
       <div className="receipt-main">
       <form className="receipt-lookup" onSubmit={findReceipt}>
