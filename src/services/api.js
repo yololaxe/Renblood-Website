@@ -707,6 +707,7 @@ export const getPlayerDiscord = async (playerId) => {
 export const unlinkDiscord = async (userId) => {
   console.log("🔄 POST /players/discord/unlink/");
   const response = await axiosInstance.post(`/players/discord/${userId}/unlink/`);
+  window.dispatchEvent(new Event("renblood:discord-changed"));
   return response.data;
 };
 

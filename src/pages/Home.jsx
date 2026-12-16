@@ -408,7 +408,7 @@ export default function Home() {
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, ease: "easeOut" }}
-            src="/accueil/logo.png"
+            src="/accueil/renblood-kingdom.png"
             alt="Renblood Logo"
             className="mb-5 w-44 drop-shadow-[0_0_25px_rgba(234,179,8,0.3)] sm:mb-8 sm:w-56 md:w-72"
           />

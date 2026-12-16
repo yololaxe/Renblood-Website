@@ -16,7 +16,13 @@ const firebaseConfig = {
   measurementId: "G-54E840VXFN"
 };
 
-const app = initializeApp(firebaseConfig);
+// An isolated authentication project is selected only by an explicit staging build.
+const testConfig = import.meta.env.MODE === "staging" && import.meta.env.VITE_FIREBASE_TEST_CONFIG
+  ? JSON.parse(import.meta.env.VITE_FIREBASE_TEST_CONFIG) : null;
+if (testConfig && testConfig.projectId !== "renblood-mfa-preprod-261215") {
+  throw new Error("Projet Firebase de test invalide.");
+}
+const app = initializeApp(testConfig || firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 

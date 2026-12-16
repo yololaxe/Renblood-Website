@@ -7,6 +7,7 @@ import PrivateRoutes from "./routes/PrivateRoutes";
 import PublicRoutes from "./routes/PublicRoutes";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import DiscordBubble from "./components/DiscordBubble";
 import PageTransition from "./components/PageTransition";
 import BackButton from "./components/BackButton";
 import LoadingState from "./components/LoadingState";
@@ -57,6 +58,7 @@ const App = () => {
         <AnimatedRoutes />
       </div>
       <Footer />
+      <DiscordBubble />
       </div>
     </WikiRuntime></MotionConfig>;
 };

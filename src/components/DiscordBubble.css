@@ -1,0 +1,22 @@
+.discord-bubble{position:fixed;z-index:90;display:flex;align-items:stretch;gap:4px;padding:5px;border:1px solid #c5a66455;border-radius:22px;background:#1a1b24f2;color:#f1eadb;box-shadow:0 12px 35px #0005;max-width:calc(100vw - 32px);backdrop-filter:blur(16px);animation:discord-arrive .6s ease-out}
+.discord-bubble--bottom-right{right:max(16px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom))}
+.discord-bubble--bottom-left{left:max(16px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom))}
+.discord-bubble--top-right{right:max(16px,env(safe-area-inset-right));top:calc(90px + env(safe-area-inset-top))}
+.discord-bubble--top-left{left:max(16px,env(safe-area-inset-left));top:calc(90px + env(safe-area-inset-top))}
+.discord-bubble__join{display:flex;align-items:center;gap:12px;padding:9px 10px;text-decoration:none;color:inherit;border-radius:16px}
+.discord-bubble__join>svg{width:26px;height:26px;color:#b5bcff;animation:discord-invite 9s ease-in-out 2s 3}
+.discord-bubble__join span{font-size:12px;line-height:1.6}
+.discord-bubble__join small{display:block;color:#c6caed;font-size:11px}
+.discord-bubble__move{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;border-left:1px solid #ffffff12;background:transparent;color:#aaa9b7;cursor:grab;touch-action:none;border-radius:14px}
+.discord-bubble__move:active{cursor:grabbing}
+.discord-bubble :is(a,button):focus-visible{outline:2px solid #e8c879;outline-offset:3px}
+.discord-bubble__join:hover,.discord-bubble__move:hover{background:#ffffff0b}
+.discord-bubble__positions{position:absolute;bottom:calc(100% + 10px);right:0;display:grid;gap:4px;width:190px;padding:8px;background:#1a1b24;border:1px solid #c5a66455;border-radius:16px;box-shadow:0 10px 24px #0005}
+.discord-bubble--top-left .discord-bubble__positions,.discord-bubble--top-right .discord-bubble__positions{top:calc(100% + 10px);bottom:auto}
+.discord-bubble--bottom-left .discord-bubble__positions,.discord-bubble--top-left .discord-bubble__positions{left:0;right:auto}
+.discord-bubble__positions button{padding:10px 12px;border:0;border-radius:9px;text-align:left;background:transparent;color:#e5e2dc;font-size:12px;min-height:44px}
+.discord-bubble__positions button:hover,.discord-bubble__positions button[aria-pressed=true]{background:#ffffff10;color:#e8c879}
+@keyframes discord-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes discord-invite{0%,75%,100%{transform:rotate(0)}80%{transform:rotate(-9deg)}85%{transform:rotate(9deg)}90%{transform:rotate(-5deg)}95%{transform:rotate(5deg)}}
+@media(max-width:480px){.discord-bubble__join{gap:9px;padding:7px}.discord-bubble__join span{font-size:11px}.discord-bubble{border-radius:19px}}
+@media(prefers-reduced-motion:reduce){.discord-bubble,.discord-bubble__join>svg{animation:none}}
