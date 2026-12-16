@@ -326,7 +326,7 @@ export default function Home() {
     <div className="min-h-screen overflow-x-hidden bg-[#11110f] font-sans text-stone-200">
       
       {/* --- HERO SECTION --- */}
-      <div ref={heroRef} className="relative min-h-[calc(100svh-4rem)] w-full overflow-hidden py-16 sm:py-20">
+      <div ref={heroRef} className="relative min-h-[calc(100svh-4rem)] w-full overflow-hidden pt-16 pb-28 sm:py-20">
         <KingdomEmbers active={backdropActive} />
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
@@ -410,13 +410,13 @@ export default function Home() {
           onClick={toggleSound}
           type="button"
           aria-label={isMuted ? "Activer le son" : "Couper le son"}
-          className="absolute right-20 top-20 z-20 rounded-full border border-white/15 bg-black/55 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-300 sm:right-20 md:top-24"
+          className="absolute right-3 top-20 z-20 rounded-full border border-white/15 bg-black/55 p-3 text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-300 sm:right-20 md:top-24"
         >
           {isMuted ? <FaVolumeMute /> : <FaVolumeUp />}
         </button>
 
         {/* Background selector */}
-        <div aria-label="Choisir un fond" className="absolute right-1 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-md sm:right-3 sm:gap-2 sm:p-2">
+        <div aria-label="Choisir un fond" className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-row gap-1 rounded-full border border-white/15 bg-black/45 p-1 backdrop-blur-md sm:bottom-auto sm:left-auto sm:right-3 sm:top-1/2 sm:translate-x-0 sm:-translate-y-1/2 sm:flex-col sm:gap-2 sm:p-2">
           {backgroundSources.map((background, index) => (
             <button
               key={`${background.type}-${background.id || background.src}`}

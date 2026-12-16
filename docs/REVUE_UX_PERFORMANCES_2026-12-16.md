@@ -16,6 +16,8 @@ Cette passe porte sur la navigation, les ressources de l’accueil, les animatio
 - Le chargement reprend les tons dorés du site et expose un seul statut accessible.
 - Le bandeau conserve son cycle de trente secondes, même avec la règle globale de réduction des animations. Dans ce cas il apparaît et disparaît sans déplacement.
 
+Sur téléphone, le sélecteur de fonds est placé horizontalement en bas du héros pour libérer le texte. Le bouton du son vidéo est également décalé à droite pour libérer le panneau de musique. Le test visuel a confirmé la pause du fond vidéo en quittant l’accueil et la navigation vers le guide.
+
 ## Backend
 
 Le middleware MFA et plusieurs contrôles de vue validaient le même jeton dans la même requête. Le résultat est désormais réutilisé uniquement sur l’objet de cette requête et pour la même chaîne de jeton. Il n’existe aucun cache de session global et aucune conservation entre utilisateurs ou entre requêtes. Les vérifications d’expiration, de signature, de projet et de facteur TOTP restent faites par Firebase.
