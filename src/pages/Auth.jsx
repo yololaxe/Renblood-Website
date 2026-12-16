@@ -47,6 +47,9 @@ export default function Auth() {
         "auth/cancelled-popup-request": "Une connexion est déjà en cours.",
         "auth/popup-blocked": "Autorisez la fenêtre Google dans votre navigateur, puis réessayez.",
         "auth/network-request-failed": "La connexion a été interrompue. Vérifiez votre réseau.",
+        "auth/operation-not-allowed": "La connexion Google n’est pas encore activée sur cet environnement. Contactez le staff.",
+        "auth/admin-restricted-operation": "Cet environnement de test est réservé au compte Google préautorisé.",
+        "auth/user-disabled": "Ce compte est désactivé sur cet environnement. Contactez le staff.",
         "auth/unauthorized-domain": "La connexion Google n'est pas disponible sur cette adresse. Contactez le staff.",
       };
       setError(messages[failure.code] || "Impossible de se connecter avec Google. Réessayez dans un instant.");

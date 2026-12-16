@@ -26,7 +26,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Précache tous vos PNG dans publicDir + robots.txt, favicon...
       includeAssets: [
-        'favicon.ico',
+        'accueil/renblood-kingdom.png',
         'robots.txt',
         'icons/**/*.png',
       ], // :contentReference[oaicite:1]{index=1}
@@ -43,8 +43,7 @@ export default defineConfig({
         theme_color: '#1e1e1e',
         background_color: '#ffffff',
         icons: [
-          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/accueil/renblood-kingdom.png', sizes: '200x200', type: 'image/png' },
           // ajoutez ici toutes les tailles dont vous avez besoin
         ]
       },
