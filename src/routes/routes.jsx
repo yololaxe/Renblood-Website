@@ -11,6 +11,7 @@ const Cadastre = lazy(() => import("../pages/Cadastre.jsx"));
 const Map = lazy(() => import("../pages/Map.jsx"));
 const Onboarding = lazy(() => import("../pages/Onboarding.jsx"));
 const ProfileSettings = lazy(() => import("../pages/ProfileSettings.jsx"));
+const AccountSecurity = lazy(() => import("../pages/AccountSecurity.jsx"));
 const RegistrationAdmin = lazy(() => import("../pages/RegistrationAdmin.jsx"));
 const Auth = lazy(() => import("../pages/Auth.jsx"));
 const TalentSelection = lazy(() => import("../pages/player/TalentSelection.jsx"));
@@ -115,6 +116,9 @@ const routes = [{path:"/admin/atelier",element:<Studio/>,private:true,requiredRo
 }, {
   path: "/account/profile",
   element: <ProfileSettings />
+}, {
+  path: "/account/security",
+  element: <AccountSecurity />
 }, {
   path: "/admin/registration",
   element: <RegistrationAdmin />,

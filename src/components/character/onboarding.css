@@ -63,6 +63,11 @@
 .registration-entry>div>p:not(.realm-eyebrow) { max-width:38rem; color:#a8a29e; margin:1.5rem 0; }
 .registration-signin { border-block:1px solid #57534e; padding:2rem 0; align-self:center; }
 .registration-signin>p { margin:1.5rem 0; }
+.registration-mfa, .registration-mfa-panel { display:grid; justify-items:start; gap:1rem; }
+.registration-mfa-panel { margin-block:1.5rem; max-width:42rem; }
+.registration-mfa h2, .registration-mfa-panel h2 { font-size:1.4rem; font-weight:650; }
+.registration-mfa label { display:grid; gap:.4rem; width:100%; }
+.registration-mfa :is(input, select) { color:inherit; background:#1b1b17; border:1px solid #57534e; padding:.75rem; min-width:0; width:100%; }
 .registration-google { width:100%; justify-content:center; }
 .registration-loading { padding-block:4rem; }
 .registration-admin { padding-block:2rem 4rem; }

@@ -66,6 +66,9 @@ function Settings() {
         </form>
         <motion.section id="profile-accounts" className="profile-editor-accounts" aria-labelledby="profile-accounts-title" {...reveal}>
           <header><p className="profile-editor-kicker">03 / Connexions</p><h2 id="profile-accounts-title">Comptes associés</h2></header>
+          {onboarding.rank === "Admin" && ["optional", "required"].includes(onboarding.admin_mfa) && (
+            <Link to="/account/security" className="realm-action">Vérification en deux étapes</Link>
+          )}
           <div className="profile-editor-account-grid"><MinecraftLink/>
             <section className="registration-account-section"><p className="realm-eyebrow">Votre communauté</p><h2>Discord & compte</h2><p>La connexion Google permet de retrouver votre dossier. Elle ne change pas votre identité RP.</p>
               {onboarding.player_ready ? <Link to="/character#discord" className="realm-action">Gérer mon association Discord<FiArrowUpRight aria-hidden="true"/></Link> : <p className="registration-muted">L’association Discord sera disponible après activation du personnage.</p>}
