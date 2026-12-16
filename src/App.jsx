@@ -6,6 +6,7 @@ import routes from "./routes/routes.jsx";
 import PrivateRoutes from "./routes/PrivateRoutes";
 import PublicRoutes from "./routes/PublicRoutes";
 import Navbar from "./components/Navbar";
+import { useUser } from "./context/UserContext";
 import Footer from "./components/Footer";
 import DiscordBubble from "./components/DiscordBubble";
 import PageTransition from "./components/PageTransition";
@@ -16,6 +17,15 @@ import "./compact-headings.css";
 import { subscribeWiki, getWikiRevision } from "./services/wiki.mjs";
 import WikiRuntime from "./components/wiki/WikiRuntime";
 import AdProvider from "./components/ads/AdProvider";
+const AccountMfaGate = ({ children }) => {
+  const { firebaseUser, onboarding, authStatus, mfa } = useUser();
+  const location = useLocation();
+  if (firebaseUser && authStatus === "ready" && onboarding && !["/auth", "/account/security"].includes(location.pathname)) {
+    if (mfa.pending) return <LoadingState message="Vérification de la sécurité du compte…" />;
+    if (mfa.locked) return <Navigate to="/account/security" replace state={{ returnTo: location.pathname + location.search }} />;
+  }
+  return children;
+};
 const AnimatedRoutes = () => {
   const location = useLocation();
   const wikiRevision = useSyncExternalStore(subscribeWiki, getWikiRevision, getWikiRevision);
@@ -55,7 +65,7 @@ const App = () => {
       <BackButton />
 
       <div className="flex-grow">
-        <AnimatedRoutes />
+        <AccountMfaGate><AnimatedRoutes /></AccountMfaGate>
       </div>
       <Footer />
       <DiscordBubble />

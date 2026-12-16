@@ -9,7 +9,7 @@ import RealmHeader from "../components/RealmHeader";
 import "../components/character/onboarding.css";
 
 export default function Auth() {
-  const { firebaseUser, onboarding, authStatus, authError, reloadUser } = useUser();
+  const { firebaseUser, onboarding, authStatus, authError, reloadUser, mfa } = useUser();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [resolver, setResolver] = useState(null);
@@ -20,12 +20,13 @@ export default function Auth() {
   const navigate = useNavigate();
   const returnTo = staffDestination(useLocation().state?.returnTo);
   useEffect(() => {
-    if (authStatus === "ready" && onboarding) {
+    if (authStatus === "ready" && onboarding && !mfa.pending) {
+      if (mfa.locked) { navigate("/account/security", {replace: true, state: {returnTo}}); return; }
       const staff = onboarding.rank === "Admin" || (onboarding.rank === "Moderateur" && returnTo?.split(/[?#]/)[0] === "/support/economie");
       const next = (staff && returnTo) || "/character";
       navigate(onboarding.needs_onboarding ? "/welcome" : onboarding.player_ready ? next : "/account/profile", { replace: true });
     }
-  }, [authStatus, onboarding, navigate, returnTo]);
+  }, [authStatus, onboarding, navigate, returnTo, mfa.pending, mfa.locked]);
   const connect = async () => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError("");

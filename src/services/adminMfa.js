@@ -1,6 +1,6 @@
 export function sessionAccess(profile, factor) {
   const admin = profile?.rank === "Admin";
-  const required = admin && profile.admin_mfa === "required";
+  const required = profile?.account_mfa === "required" || (admin && profile.admin_mfa === "required");
   const verified = factor === "totp";
   return {
     verified,

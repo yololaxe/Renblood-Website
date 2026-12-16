@@ -13,7 +13,7 @@ export function UserProvider({ children }) {
   const [authStatus, setAuthStatus] = useState("loading");
   const [authError, setAuthError] = useState("");
   const [factor, setFactor] = useState(null);
-  const adminSession = onboarding?.rank === "Admin" && onboarding.admin_mfa !== "off" && firebaseUser;
+  const adminSession = (onboarding?.account_mfa === "required" || (onboarding?.rank === "Admin" && onboarding.admin_mfa !== "off")) && firebaseUser;
   const mfa = sessionAccess(onboarding, factor?.user === firebaseUser ? factor?.value : undefined);
 
   useEffect(() => {

@@ -21,7 +21,7 @@ function SecuritySettings({ destination }) {
   const [enrolled, setEnrolled] = useState(() => multiFactor(firebaseUser).enrolledFactors.some(
     factor => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID,
   ));
-  const available = onboarding.rank === "Admin" && ["optional", "required"].includes(onboarding.admin_mfa);
+  const available = onboarding.account_mfa === "required" || (onboarding.rank === "Admin" && ["optional", "required"].includes(onboarding.admin_mfa));
   const linked = enrolled || mfa.verified;
 
   useEffect(() => {
@@ -76,6 +76,7 @@ function SecuritySettings({ destination }) {
       setSecret(null);
       setError("");
       setEnrolled(true);
+      if (mfa.locked) await signOut(auth);
     } catch (failure) {
       if (expiredChallenge(failure.code) || failure.code === "auth/requires-recent-login") {
         setSecret(null);
@@ -96,13 +97,13 @@ function SecuritySettings({ destination }) {
     <RealmHeader eyebrow="Compte / Sécurité" title="Sécurité du compte" />
     <section className="realm-content registration-mfa-panel" aria-labelledby="account-mfa-title">
       <p className="mfa-caption">{linked ? <FiCheckCircle/> : <FiShield/>}
-        {!available ? "Mon compte" : mfa.verified ? "Session vérifiée" : linked ? "Application associée" : mfa.locked ? "Accès administrateur verrouillé" : "Protection facultative"}</p>
+        {!available ? "Mon compte" : mfa.verified ? "Session vérifiée" : linked ? "Application associée" : mfa.locked ? "Vérification obligatoire" : "Protection facultative"}</p>
       <h2 id="account-mfa-title">Vérification en deux étapes</h2>
       {error && <p className="registration-error" role="alert">{error}</p>}
       {!available ? <p>La configuration de la vérification en deux étapes est indisponible pour ce compte.</p>
         : mfa.verified ? <>
           <p>Le code de votre application a été vérifié pour cette session.</p>
-          <Link className="realm-action" to={destination}>Accéder aux outils admin</Link>
+          <Link className="realm-action" to={destination}>Continuer vers mon espace</Link>
         </> : enrolled ? <>
           <p role="status">Votre application est associée. Reconnectez-vous avec Google puis saisissez le code à six chiffres pour vérifier cette session.</p>
           <button type="button" className="realm-action" disabled={busy} onClick={() => run(reconnect)}>Se reconnecter avec Google</button>
@@ -123,7 +124,7 @@ function SecuritySettings({ destination }) {
           <button type="button" className="registration-text-button" disabled={busy}
             onClick={() => { setSecret(null); setCode(""); setError(""); }}>Annuler</button>
         </form> : <>
-          <p>{mfa.locked ? "Pour accéder aux outils admin, associez une application à votre compte Renblood. Votre fiche et les pages joueur restent accessibles." : "Protégez votre compte Renblood avec une application d’authentification."}</p>
+          <p>{mfa.locked ? "Avant de continuer, associez une application d’authentification à votre compte Renblood. Cette étape est obligatoire pour les comptes existants et les nouveaux comptes." : "Protégez votre compte Renblood avec une application d’authentification."}</p>
           <p className="registration-muted">Confirmez votre compte Google, puis scannez le QR code. Une fois l’application associée, son code sera demandé à chaque nouvelle connexion à Renblood.</p>
           <button type="button" className="realm-action" disabled={busy} onClick={() => run(begin)}>{busy ? "Confirmation Google…" : "Configurer mon application"}</button>
         </>}
@@ -135,7 +136,7 @@ function SecuritySettings({ destination }) {
 export default function AccountSecurity() {
   const { firebaseUser, onboarding, authStatus, mfa } = useUser();
   const location = useLocation();
-  const destination = staffDestination(location.state?.returnTo) || "/admin-dashboard";
+  const destination = staffDestination(location.state?.returnTo) || (onboarding?.rank === "Admin" ? "/admin-dashboard" : onboarding?.needs_onboarding ? "/welcome" : "/character");
   if (authStatus === "loading" || mfa.pending) return <p className="realm-content registration-loading" role="status">Vérification de la session…</p>;
   if (!firebaseUser || !onboarding || authStatus === "error") return <Navigate to="/auth" replace state={{returnTo: destination}} />;
   return <SecuritySettings key={firebaseUser.uid} destination={destination} />;

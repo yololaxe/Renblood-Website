@@ -5,6 +5,7 @@ import { auth, signOut } from "../data/firebaseConfig";
 import { useUser } from "../context/UserContext";
 import LiveSessionBanner from "./LiveSessionBanner";
 import { HiMenu, HiX } from "react-icons/hi";
+import { FiShield } from "react-icons/fi";
 import { FaSearch, FaDice, FaChevronDown } from "react-icons/fa";
 import "./navbar.css";
 
@@ -91,6 +92,7 @@ export default function Navbar() {
               {staffOpen && <nav id="kingdom-staff-links" className="kingdom-staff-links" aria-label="Outils de l’équipe">{staffLinks}</nav>}
             </div>}
             <NavLink to={account.path} className="kingdom-account" aria-label={account.label}><span className="kingdom-account-mark" aria-hidden="true">{(user.displayName || "R").charAt(0)}</span><span className="kingdom-account-label">{account.label}</span></NavLink>
+            <NavLink to="/account/security" className="kingdom-icon" aria-label="Sécurité du compte" title="Sécurité du compte"><FiShield /></NavLink>
             <button className="kingdom-logout" onClick={logout}>Déconnexion</button>
           </> : <NavLink to="/auth" className="kingdom-account">Connexion <span aria-hidden="true">↗</span></NavLink>}
           <button className="kingdom-menu-toggle kingdom-icon" aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={mobileOpen} aria-controls="main-mobile-navigation" onClick={() => { setStaffOpen(false); setMobileOpen(v => !v); }}>{mobileOpen ? <HiX /> : <HiMenu />}</button>
@@ -99,7 +101,7 @@ export default function Navbar() {
       {mobileOpen && <nav id="main-mobile-navigation" className="kingdom-mobile" aria-label="Navigation mobile">
         {links.map(({to,label},index) => <NavLink key={to} to={to} end={to === "/"} className={linkClass} onClick={() => setMobileOpen(false)}><span className="kingdom-link-number">{String(index+1).padStart(2,"0")}</span>{label}<span className="kingdom-link-arrow" aria-hidden="true">↗</span></NavLink>)}
         {isStaff && <div className="kingdom-mobile-staff"><p>Équipe</p>{staffLinks}</div>}
-        <div className="kingdom-mobile-actions"><NavLink to="/dice" onClick={() => setMobileOpen(false)}>Lancer un dé</NavLink>{user && <button onClick={() => {setMobileOpen(false); logout();}}>Déconnexion</button>}</div>
+        <div className="kingdom-mobile-actions"><NavLink to="/dice" onClick={() => setMobileOpen(false)}>Lancer un dé</NavLink>{user && <><NavLink to="/account/security" onClick={() => setMobileOpen(false)}>Sécurité du compte</NavLink><button onClick={() => {setMobileOpen(false); logout();}}>Déconnexion</button></>}</div>
       </nav>}
       <LiveSessionBanner onAvailabilityChange={setHasSessionAnnouncement} paused={mobileOpen || searchOpen || staffOpen} />
     </header>

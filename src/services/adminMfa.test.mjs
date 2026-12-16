@@ -47,3 +47,14 @@ test("roll credentials stay on the API host over TLS or on local loopback", () =
     assert.equal(trustedDiceSocket(url,api), false);
   }
 });
+
+test("mandatory account MFA applies before rank assignment and to existing players", () => {
+  for (const rank of [undefined, "Admin", "Citoyen", "Moderateur"]) {
+    const profile = {rank, account_mfa: "required", admin_mfa: "off"};
+    assert.equal(sessionAccess(profile).pending, true);
+    for (const factor of [null, "", "phone"]) assert.equal(sessionAccess(profile, factor).locked, true);
+    const verified = sessionAccess(profile, "totp");
+    assert.equal(verified.locked, false);
+    assert.equal(verified.canAdmin, rank === "Admin");
+  }
+});
