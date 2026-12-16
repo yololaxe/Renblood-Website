@@ -12,12 +12,13 @@
     "deploy:staging": "npm run build:staging && firebase deploy --only hosting:staging --project renblood-website",
     "test:onboarding": "node --test src/services/profileDraft.test.mjs",
     "test:wiki": "node --test src/services/wiki.test.mjs scripts/wiki/compile.test.mjs src/services/wikiExplore.test.mjs src/services/wikiSession.test.mjs src/services/wikiWorkflow.test.mjs",
-    "prebuild:staging": "npm run test:wiki && npm run test:cadastre && npm run test:npcs && npm run test:avatar && npm run test:dice && npm run test:studio",
-    "prebuild:prod": "npm run test:wiki && npm run test:cadastre && npm run test:npcs && npm run test:avatar && npm run test:dice && npm run test:studio",
+    "prebuild:staging": "npm run test:wiki && npm run test:cadastre && npm run test:npcs && npm run test:avatar && npm run test:dice && npm run test:studio && npm run test:mfa",
+    "prebuild:prod": "npm run test:wiki && npm run test:cadastre && npm run test:npcs && npm run test:avatar && npm run test:dice && npm run test:studio && npm run test:mfa",
     "test:cadastre": "node --test src/services/cadastre.test.mjs src/services/landTerrain.test.mjs",
     "test:npcs": "node --test src/services/npcSelection.test.mjs",
     "test:avatar": "node --test src/services/avatar.test.mjs src/services/profileDraft.test.mjs src/services/profileNavigation.test.mjs",
     "test:studio": "node --test src/pages/studio/model.test.mjs",
+    "test:mfa": "node --test src/services/adminMfa.test.mjs",
     "test:dice": "node --test src/pages/dice/dice-model.test.mjs"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "date-fns": "^4.1.0",
     "firebase": "^11.3.1",
     "framer-motion": "^12.7.0",
+    "qrcode.react": "4.2.0",
     "react": "^18.2.0",
     "react-chartjs-2": "^5.3.0",
     "react-d3-tree": "^3.6.5",

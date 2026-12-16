@@ -12,8 +12,8 @@ const orientations={supply:'Approvisionnement',shop:'Boutique',specialty:'Négoc
 const money=v=>v==null?'Coût inconnu':formatMoney(String(v));
 const signed=v=>v==null?'—':`${BigInt(v)<0n?'−':'+'}${money((BigInt(v)<0n?-BigInt(v):BigInt(v)).toString())}`;
 export default function MerchantNotebook(){
-  const {userRank}=useUser(),location=useLocation();
-  const admin=location.pathname.startsWith('/admin/')&&userRank==='Admin';
+  const {mfa}=useUser(),location=useLocation();
+  const admin=location.pathname.startsWith('/admin/')&&mfa.canAdmin;
   const [data,setData]=useState(null),[config,setConfig]=useState(null),[city,setCity]=useState(''),[view,setView]=useState('opportunities');
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[quantity,setQuantity]=useState(16),[filter,setFilter]=useState('');
   const mounted=useRef(true),lock=useRef(false),keys=useRef(new Map());
@@ -79,7 +79,7 @@ export default function MerchantNotebook(){
       {data&&<>
         <div className="merchant-overview"><div><span className="merchant-eyebrow">Votre réputation</span><h2>{data.profile.rank}</h2><p>{data.profile.xp} XP · {data.profile.contract_limit} commandes simultanées</p></div><div><label>Orientation<select value={data.profile.branch} disabled={busy} onChange={e=>action('branch',{branch:e.target.value})}>{Object.entries(orientations).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><small>Modifiable toutes les 24 h réelles.</small></div></div>
         <details className="merchant-help"><summary>Comment gagner sa marge ?</summary><p>Comparez les besoins d’une ville aux prix des fournisseurs. Réservez une commande avant d’acheter, transportez les objets et livrez-les au point indiqué avec <code>/mc marchand</code>. Le paiement se fait en pièces dans votre inventaire.</p><p>Une commande réserve la quantité et le prix pour {data.delivery_seconds/3600} h selon le réglage admin ; son échéance exacte est affichée ci-dessous. Les besoins se renouvellent en temps réel. Les objets acquis hors des échanges enregistrés gardent un coût inconnu.</p><p>Colporteur : 2 commandes. Négociant à 100 XP, maître à 500 XP. Approvisionnement : une commande supplémentaire à partir du rang négociant. Spécialisation : +1 à +2 % de négociation. Boutique : suivi des ventes de vos comptoirs. Un maximum de 32 XP par ville et article chaque jour UTC ; fractionner une livraison ne rapporte pas davantage.</p></details>
-        <nav className="merchant-tabs" aria-label="Carnet">{[['opportunities','Marchés'],['contracts','Mes livraisons'],['ledger','Mes échanges']].map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}<Link to="/account/merchant-counters">Mes boutiques ↗</Link>{userRank==='Admin'&&<Link to="/admin/marchand">Réglages du pilote ↗</Link>}</nav>
+        <nav className="merchant-tabs" aria-label="Carnet">{[['opportunities','Marchés'],['contracts','Mes livraisons'],['ledger','Mes échanges']].map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}<Link to="/account/merchant-counters">Mes boutiques ↗</Link>{mfa.canAdmin&&<Link to="/admin/marchand">Réglages du pilote ↗</Link>}</nav>
         {!data.enabled&&<p className="merchant-empty">Le pilote marchand est en préparation. Les anciennes commandes restent consultables.</p>}
         {view==='opportunities'&&data.enabled&&<>
           <div className="merchant-toolbar"><label>Ville<select value={selectedCity} onChange={e=>setCity(e.target.value)}>{data.cities.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label>Rechercher<input type="search" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Pain, bougie…"/></label><label>Quantité<input type="number" min="1" max="256" value={quantity} onChange={e=>setQuantity(e.target.value)}/></label></div>

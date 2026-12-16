@@ -228,6 +228,7 @@ export default function GlobalSearch({
   const {
     userId,
     userRank,
+    mfa,
     onboarding
   } = useUser();
   const wikiRevision = useSyncExternalStore(subscribeWiki, getWikiRevision, getWikiRevision);
@@ -239,7 +240,7 @@ export default function GlobalSearch({
   const [query, setQuery] = useState("");
   const [dynamicResults, setDynamicResults] = useState([]);
   const [loading, setLoading] = useState(false);
-  const isAdmin = userRank === "Admin";
+  const isAdmin = mfa.canAdmin;
   const searchCatalog = open && Boolean(userId) && query.trim().length >= 2;
   useEffect(() => {
     if (!open) return;
@@ -266,7 +267,7 @@ export default function GlobalSearch({
       setLoading(true);
       try {
         const canViewQuests = userId && roleHierarchy[userRank] >= roleHierarchy.Etranger;
-        const [playersResult, npcsResult, questsResult, playerQuestsResult] = await Promise.allSettled([getPlayers(userRank), getNpcsList(), canViewQuests ? getQuestsList() : Promise.resolve([]), canViewQuests && !isAdmin ? getPlayerQuests(userId) : Promise.resolve([])]);
+        const [playersResult, npcsResult, questsResult, playerQuestsResult] = await Promise.allSettled([getPlayers(isAdmin ? "Admin" : "public"), getNpcsList(), canViewQuests ? getQuestsList() : Promise.resolve([]), canViewQuests && !isAdmin ? getPlayerQuests(userId) : Promise.resolve([])]);
         if (!active) return;
         const players = playersResult.status === "fulfilled" ? playersResult.value : [];
         const npcs = npcsResult.status === "fulfilled" ? npcsResult.value : [];
@@ -311,7 +312,7 @@ export default function GlobalSearch({
     };
   }, [isAdmin, searchCatalog, userId, userRank]);
   const results = useMemo(() => {
-    const allowedAuthenticatedPages = userId ? authenticatedPages.filter(page => roleHierarchy[userRank] >= roleHierarchy[page.minRole]) : [];
+    const allowedAuthenticatedPages = userId ? authenticatedPages.filter(page => roleHierarchy[userRank] >= roleHierarchy[page.minRole] && (!mfa.locked || page.minRole !== "Moderateur")) : [];
     const pages = [...(userId ? [{
       label: profileEntry(onboarding).label,
       description: profileEntry(onboarding).description,
@@ -325,7 +326,7 @@ export default function GlobalSearch({
     }] : []), ...publicPages, ...allowedAuthenticatedPages, ...(isAdmin ? adminPages : [])];
     const allResults = [...shortcutResults, ...pages, ...getStaticContentResults(), ...dynamicResults];
     return searchWiki(allResults, query, query.trim() ? 20 : 12);
-  }, [dynamicResults, isAdmin, query, userId, userRank, wikiRevision, onboarding]);
+  }, [dynamicResults, isAdmin, query, userId, userRank, mfa.locked, wikiRevision, onboarding]);
   const selectResult = result => {
     onClose();
     navigate(result.path);

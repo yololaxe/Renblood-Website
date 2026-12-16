@@ -23,6 +23,17 @@ export function diceSocketUrl(apiBase, configuredBase, origin) {
   } catch { return null; }
 }
 
+export function trustedDiceSocket(socket, apiBase, origin) {
+  try {
+    const target = new URL(socket);
+    const api = new URL(apiBase || origin, origin);
+    const local = ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname);
+    return target.host === api.host && !target.username && !target.password &&
+      ((target.protocol === "wss:" && api.protocol === "https:") ||
+       (local && target.protocol === "ws:" && api.protocol === "http:"));
+  } catch { return false; }
+}
+
 export function dieLabel(min, max) {
   return Number(min) === 1 ? `D${max}` : `${min}–${max}`;
 }

@@ -15,9 +15,9 @@ const timeLabel = date => date ? new Date(date).toLocaleString("fr-FR", { dateSt
 const states = { PENDING: "En attente du serveur", APPLIED: "Appliqué", CONFLICT: "Conflit · à reprendre", REJECTED: "Refusé" };
 
 export default function Cadastre() {
-  const { userId, userRank } = useUser(), location = useLocation(), reduced = useReducedMotion();
+  const { userId, mfa } = useUser(), location = useLocation(), reduced = useReducedMotion();
   const [manage, setManage] = useState(location.pathname.startsWith("/admin/"));
-  const admin = userRank === "Admin" && manage;
+  const admin = mfa.canAdmin && manage;
   const [view, setView] = useState(initialView), [aspect, setAspect] = useState(1.5);
   const [snapshot, setSnapshot] = useState(null), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const [selection, setSelection] = useState([]), [cell, setCell] = useState(null), [query, setQuery] = useState("");
@@ -114,7 +114,7 @@ export default function Cadastre() {
   return <main className="realm-page cadastre-page">
     <RealmHeader eyebrow="Territoires / Cadastre" title="Les terres que vous connaissez" description="Chaque voyage révèle un peu plus le royaume et ceux qui le possèdent." />
     <motion.section className="cadastre-workspace" initial={{ opacity: 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25 }} onKeyDown={keys}>
-      <div className="cadastre-topline"><div><span className="cadastre-kicker">REGISTRE DES TERRES</span><h2>{admin ? "Intendance du royaume" : "Votre carte personnelle"}</h2></div><div className="cadastre-actions"><Link to="/map">Atlas du royaume ↗</Link>{userRank === "Admin" && <button aria-pressed={admin} onClick={() => setManage(v => !v)}>{admin ? "Vue joueur" : "Mode gestion"}</button>}<button className="cadastre-primary" disabled={busy} onClick={() => refresh()}><FaSyncAlt aria-hidden="true" /> {busy ? "Chargement…" : "Actualiser"}</button></div></div>
+      <div className="cadastre-topline"><div><span className="cadastre-kicker">REGISTRE DES TERRES</span><h2>{admin ? "Intendance du royaume" : "Votre carte personnelle"}</h2></div><div className="cadastre-actions"><Link to="/map">Atlas du royaume ↗</Link>{mfa.canAdmin && <button aria-pressed={admin} onClick={() => setManage(v => !v)}>{admin ? "Vue joueur" : "Mode gestion"}</button>}<button className="cadastre-primary" disabled={busy} onClick={() => refresh()}><FaSyncAlt aria-hidden="true" /> {busy ? "Chargement…" : "Actualiser"}</button></div></div>
       <div className="cadastre-sync"><p>Copie du serveur : <time>{timeLabel(data?.syncedAt)}</time></p><p>{admin ? "Les modifications sont validées par Minecraft, au prochain passage de synchronisation." : "Découverte à 8 chunks de distance · envois groupés toutes les 2 minutes"}</p></div>
       {error && <p className="cadastre-message is-error" role="alert">{error}</p>}{notice && <p className="cadastre-message" role="status">{notice}</p>}
       {changed && <p className="cadastre-message">Vue déplacée : cliquez sur <strong>Actualiser</strong> pour charger cette zone.</p>}

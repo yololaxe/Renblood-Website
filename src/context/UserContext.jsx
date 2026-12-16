@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { auth } from "../data/firebaseConfig";
 import { bootstrapProfile } from "../services/onboardingApi";
+import { sessionAccess } from "../services/adminMfa";
 import dataCache from "../services/dataCache";
 
 export const UserContext = createContext({});
@@ -11,6 +12,24 @@ export function UserProvider({ children }) {
   const [userRank, setUserRank] = useState(null);
   const [authStatus, setAuthStatus] = useState("loading");
   const [authError, setAuthError] = useState("");
+  const [factor, setFactor] = useState(null);
+  const adminSession = onboarding?.rank === "Admin" && onboarding.admin_mfa !== "off" && firebaseUser;
+  const mfa = sessionAccess(onboarding, factor?.user === firebaseUser ? factor?.value : undefined);
+
+  useEffect(() => {
+    if (!adminSession) { setFactor(null); return; }
+    let sequence = 0;
+    const unsubscribe = auth.onIdTokenChanged(async user => {
+      const current = ++sequence;
+      if (user !== adminSession) { setFactor(null); return; }
+      let value = null;
+      try { value = (await user.getIdTokenResult()).signInSecondFactor ?? null; }
+      catch { /* Leave elevated controls locked if the session cannot be read. */ }
+      if (current === sequence && auth.currentUser === user) setFactor({ user, value });
+    });
+    return () => { sequence++; unsubscribe(); };
+  }, [adminSession]);
+
   const generation = useRef(0);
   const activeUid = useRef(null);
   const lastSnapshot = useRef(null);
@@ -77,6 +96,6 @@ export function UserProvider({ children }) {
   }, [userId, userRank]);
 
   return <UserContext.Provider value={{ userId, userRank, setUserId, setUserRank, firebaseUser,
-    onboarding, authStatus, authError, reloadUser, acceptProfile }}>{children}</UserContext.Provider>;
+    onboarding, authStatus, authError, reloadUser, acceptProfile, mfa }}>{children}</UserContext.Provider>;
 }
 export const useUser = () => useContext(UserContext);

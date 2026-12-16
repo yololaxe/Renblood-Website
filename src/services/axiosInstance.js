@@ -2,14 +2,12 @@
 import axios from "axios";
 import { auth } from "../data/firebaseConfig";
 
-const apiKey = import.meta.env.VITE_API_KEY;
 const baseURL = import.meta.env.VITE_API_URL;
 
 const axiosInstance = axios.create({
   baseURL,
   headers: {
     "Content-Type": "application/json",
-    "X-API-KEY": apiKey,
   },
   timeout: 15000,
 });

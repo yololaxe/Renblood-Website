@@ -31,7 +31,7 @@ export default function Navbar() {
   const staffButton = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { firebaseUser: user, setUserId, setUserRank, userRank, onboarding } = useUser();
+  const { firebaseUser: user, setUserId, setUserRank, userRank, onboarding, mfa } = useUser();
   const account = profileEntry(onboarding);
   const isStaff = Boolean(user && ["Moderateur", "Admin"].includes(userRank));
   useEffect(() => {
@@ -71,7 +71,7 @@ export default function Navbar() {
   const linkClass = ({ isActive }) => `kingdom-nav-link${isActive ? " is-active" : ""}`;
   const staffLinks = <>
     <NavLink to="/support/economie" onClick={() => { setStaffOpen(false); setMobileOpen(false); }}><strong>Suivi des échanges</strong><span>Reçus et incidents économiques</span></NavLink>
-    {userRank === "Admin" && <NavLink to="/admin-dashboard" onClick={() => { setStaffOpen(false); setMobileOpen(false); }}><strong>Administration</strong><span>Gérer le royaume et ses joueurs</span></NavLink>}
+    {userRank === "Admin" && <NavLink to="/admin-dashboard" onClick={() => { setStaffOpen(false); setMobileOpen(false); }}><strong>Administration</strong><span>{mfa.locked ? "Vérifier ma connexion" : "Gérer le royaume et ses joueurs"}</span></NavLink>}
   </>;
 
   return <>

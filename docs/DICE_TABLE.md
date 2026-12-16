@@ -8,7 +8,7 @@ L’administrateur choisit un joueur et une caractéristique facultative. Le jet
 
 ## Connexion et robustesse
 
-Le protocole Channels est conservé : envoi {type:roll,min,max,mod}, réception {type:dice_result,value}. Le serveur n’envoie ni identité ni valeur naturelle. Les résultats partagés affichent donc un total et Table commune, sans inventer de joueur ou de modificateur à partir de la sélection courante. Une évolution backend sera nécessaire pour afficher ces détails sur tous les clients.
+Un jet partagé envoie les bornes, le modificateur et le jeton Firebase dans un message WebSocket. Le serveur vérifie le rôle admin et, en mode obligatoire, le second facteur de cette session. Il tire le résultat et diffuse uniquement le total. Les erreurs sont renvoyées à l’émetteur. Les spectateurs restent en lecture seule. La connexion doit rejoindre le même hôte et port que l’API, en WSS hors boucle locale. Actualiser le front avant le backend lors du changement de protocole.
 
 Une seule connexion WebSocket, indépendante du réglage du son. État visible : connexion, partagé ou local non partagé, avec reconnexion manuelle. Une ouverture bloquée revient au mode local après cinq secondes, sans boucle automatique. Un lancer envoyé attend sept secondes sa confirmation ; aucune copie locale n’est générée à l’expiration. Les lancers rapides sont traités à la suite, avec au plus dix résultats en attente. Doubles clics bloqués, messages non numériques ignorés, timers/connexion/audio nettoyés à la sortie.
 

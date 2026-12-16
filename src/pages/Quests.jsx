@@ -20,7 +20,7 @@ const TREE_SEPARATION = { siblings: 2, nonSiblings: 2.5 };
 const TREE_NODE_SIZE = { x: 260, y: 180 };
 
 export default function Quests() {
-  const { userId, userRank } = useUser();
+  const { userId, mfa } = useUser();
   const [quests, setQuests] = useState([]);
   const [playerQuests, setPlayerQuests] = useState([]);
   const [playerName, setPlayerName] = useState("Aventurier");
@@ -164,7 +164,7 @@ export default function Quests() {
     const isActive = status === "IN_PROGRESS";
     const isCompleted = status === "COMPLETED";
     const isSelected = selectedQuest?.questId === quest.questId;
-    const isAdmin = userRank === "Admin";
+    const isAdmin = mfa.canAdmin;
 
     // Logique de verrouillage
     const parentId = quest.parentId;
@@ -243,7 +243,7 @@ export default function Quests() {
         )}
       </g>
     );
-  }, [getQuestStatus, selectedQuest?.questId, userRank]);
+  }, [getQuestStatus, selectedQuest?.questId, mfa.canAdmin]);
 
   if (loading) {
     return (

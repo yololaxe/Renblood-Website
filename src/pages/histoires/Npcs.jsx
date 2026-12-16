@@ -52,7 +52,7 @@ const getRegions = () => {
 };
 
 export default function Npcs() {
-  const { userId, userRank } = useUser();
+  const { userId, mfa } = useUser();
   const [searchParams]=useSearchParams();
   const [npcs, setNpcs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -93,7 +93,7 @@ export default function Npcs() {
     fetchNpcs();
   }, []);
 
-  const isAdmin = userRank === "Admin";
+  const isAdmin = mfa.canAdmin;
   const [shops,setShops]=useState([]);
   useEffect(()=>{
     if(!isAdmin||!isEditing)return;

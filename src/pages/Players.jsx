@@ -15,7 +15,7 @@ export default function Players() {
   const [searchParams] = useSearchParams();
   const [searchTerm, setSearchTerm] = useState(() => searchParams.get("search") || "");
   const [loading, setLoading] = useState(true);
-  const { userRank } = useUser();
+  const { mfa: { canAdmin } } = useUser();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -23,17 +23,22 @@ export default function Players() {
   }, [searchParams]);
 
   useEffect(() => {
+    let active = true;
     async function fetchPlayers() {
       setLoading(true);
-      const data = await getPlayers(userRank);
+      const data = await getPlayers(canAdmin ? "Admin" : "public");
+      if (!active) return;
       if (data) {
         setPlayers(data);
         setFilteredPlayers(data);
       }
       setLoading(false);
     }
+    setPlayers([]);
+    setFilteredPlayers([]);
     fetchPlayers();
-  }, [userRank]);
+    return () => { active = false; };
+  }, [canAdmin]);
 
   useEffect(() => {
     const results = players.filter(player =>
@@ -46,7 +51,7 @@ export default function Players() {
 
   return <main className="realm-page">
     <RealmHeader eyebrow="Le registre / Habitants" title="Les visages du royaume" description="Des noms, des histoires et des destins qui se croisent. Retrouvez les citoyens de Renblood." image="/accueil/screen1.png">
-      {userRank === "Admin" && <><button className="realm-action" onClick={() => navigate("/players-admin")}><FaCog /> Gérer les joueurs</button><button className="realm-action" onClick={() => navigate("/create-player")}><FaPlus /> Créer un joueur</button></>}
+      {canAdmin && <><button className="realm-action" onClick={() => navigate("/players-admin")}><FaCog /> Gérer les joueurs</button><button className="realm-action" onClick={() => navigate("/create-player")}><FaPlus /> Créer un joueur</button></>}
     </RealmHeader>
     <section className="realm-content" aria-label="Registre des joueurs">
       <div className="realm-toolbar"><label className="realm-search"><FaSearch /><span className="sr-only">Rechercher un joueur</span><input placeholder="Un nom, un personnage…" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} /></label><p className="realm-count" aria-live="polite">{loading ? "Chargement du registre…" : `${filteredPlayers.length} personnage${filteredPlayers.length > 1 ? "s" : ""}`}</p></div>

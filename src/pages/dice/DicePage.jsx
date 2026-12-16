@@ -15,7 +15,7 @@ const playerLabel=player=>player?.pseudo_minecraft||[player?.name,player?.surnam
 const signed=value=>`${value>=0?"+":"−"}${Math.abs(value)}`;
 
 export default function DicePage() {
-  const {userRank}=useUser(), isAdmin=userRank==="Admin";
+  const {mfa}=useUser(), isAdmin=mfa.canAdmin;
   const table=useDiceTable();
   const [players,setPlayers]=useState([]),[loadingList,setLoadingList]=useState(false),[listError,setListError]=useState("");
   const [listRetry,setListRetry]=useState(0),[playerRetry,setPlayerRetry]=useState(0),[query,setQuery]=useState("");

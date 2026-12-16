@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import { diceSocketUrl, localRoll } from "./dice-model.mjs";
+import { auth } from "../../data/firebaseConfig";
+import { diceSocketUrl, localRoll, trustedDiceSocket } from "./dice-model.mjs";
 
 const readMute = () => { try { return localStorage.getItem("renblood:dice-muted:v1") !== "false"; } catch { return true; } };
 
@@ -79,19 +80,33 @@ export default function useDiceTable() {
     ws.onclose=disconnected;ws.onerror=disconnected;
     ws.onmessage=event=>{
       if (disposed) return;
-      try { const data=JSON.parse(event.data);if(data.type==="dice_result")receiver.current({value:data.value,source:"shared"}); } catch { /* Ignore unrelated or malformed messages. */ }
+      try { const data=JSON.parse(event.data);if(data.type==="dice_error"){
+        clearConfirmation();
+        setError(data.code==="MFA_REQUIRED" ? "Vérifiez votre connexion dans la sécurité du compte." : "Lancer refusé. Vérifiez votre connexion et les paramètres du dé.");
+      } else if(data.type==="dice_result")receiver.current({value:data.value,source:"shared"}); } catch { /* Ignore unrelated or malformed messages. */ }
     };
     return ()=>{disposed=true;clearTimeout(opening);ws.onopen=ws.onclose=ws.onerror=ws.onmessage=null;ws.close();if(socket.current===ws)socket.current=null;};
   }, [url,retry]);
 
-  const roll = settings => {
+  const roll = async settings => {
     if (busy.current || confirmation.current) return;
     setError("");
     if (socket.current?.readyState === WebSocket.OPEN) {
       setWaiting(true);
       confirmation.current=setTimeout(()=>{confirmation.current=null;if(active.current){setWaiting(false);setError("Le serveur n’a pas confirmé le lancer. Vérifiez la connexion avant de réessayer.");}},7000);
-      try {socket.current.send(JSON.stringify({type:"roll",min:settings.min,max:settings.max,mod:settings.mod}));}
-      catch { clearConfirmation();setError("Le lancer n’a pas pu être envoyé. Aucun jet local n’a été ajouté."); }
+      const ws = socket.current, attempt = confirmation.current, user = auth.currentUser;
+      try {
+        if (!user || !trustedDiceSocket(ws.url, import.meta.env.VITE_API_URL, window.location.origin)) throw new Error();
+        const token = await user.getIdToken();
+        if (!active.current || confirmation.current !== attempt || ws !== socket.current) return;
+        if (auth.currentUser !== user) throw new Error();
+        ws.send(JSON.stringify({type:"roll",min:settings.min,max:settings.max,mod:settings.mod,token}));
+      } catch {
+        if (active.current && confirmation.current === attempt) {
+          clearConfirmation();
+          setError("Le lancer n’a pas pu être envoyé. Vérifiez le serveur et votre connexion.");
+        }
+      }
     } else receiver.current({...localRoll(settings.min,settings.max,settings.mod),source:"local",player:settings.player,attribute:settings.attribute});
   };
   const toggleMute = async () => {

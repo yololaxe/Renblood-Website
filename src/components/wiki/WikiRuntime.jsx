@@ -32,7 +32,7 @@ export default function WikiRuntime({
     warning
   } = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const {
-    userRank,
+    mfa,
     authStatus
   } = useUser();
   const [message, setMessage] = useState('');
@@ -40,8 +40,8 @@ export default function WikiRuntime({
     session.refresh().catch(() => {});
   }, []);
   useEffect(() => {
-    if (authStatus === 'loading') return;
-    if (userRank !== 'Admin') {
+    if (authStatus === 'loading' || mfa.pending) return;
+    if (!mfa.canAdmin) {
       session.cancelResume();
       if (session.snapshot().previewId) session.end({
         reload: false
@@ -54,6 +54,6 @@ export default function WikiRuntime({
       active = false;
       session.cancelResume();
     };
-  }, [userRank, authStatus]);
-  return <>{previewId && userRank === 'Admin' && <aside className="wiki-preview-banner" role="status"><span>Aperçu privé du brouillon · aucune publication</span><Link to="/admin/wiki">Retour à l’atelier</Link><button onClick={() => session.end().catch(() => setMessage('La dernière version publique connue est affichée. Impossible de la resynchroniser pour le moment.'))}>Quitter l’aperçu ×</button></aside>}{(warning || message) && <p className="wiki-runtime-message" role="status">{warning || message}</p>}{children}</>;
+  }, [mfa.canAdmin, mfa.pending, authStatus]);
+  return <>{previewId && mfa.canAdmin && <aside className="wiki-preview-banner" role="status"><span>Aperçu privé du brouillon · aucune publication</span><Link to="/admin/wiki">Retour à l’atelier</Link><button onClick={() => session.end().catch(() => setMessage('La dernière version publique connue est affichée. Impossible de la resynchroniser pour le moment.'))}>Quitter l’aperçu ×</button></aside>}{(warning || message) && <p className="wiki-runtime-message" role="status">{warning || message}</p>}{children}</>;
 }

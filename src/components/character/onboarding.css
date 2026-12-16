@@ -64,7 +64,20 @@
 .registration-signin { border-block:1px solid #57534e; padding:2rem 0; align-self:center; }
 .registration-signin>p { margin:1.5rem 0; }
 .registration-mfa, .registration-mfa-panel { display:grid; justify-items:start; gap:1rem; }
-.registration-mfa-panel { margin-block:1.5rem; max-width:42rem; }
+.realm-content.registration-mfa-panel { padding-block:clamp(2rem,7vw,5rem); max-width:42rem; line-height:1.6; }
+.registration-mfa, .registration-mfa-panel, .registration-signin, .registration-mfa > * { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+.registration-mfa-panel .mfa-caption { display:flex; gap:.6rem; align-items:center; font-size:.8rem; color:#d5b57b; }
+.registration-mfa-panel .mfa-caption svg { flex:none; width:1.25rem; height:1.25rem; }
+.registration-mfa-panel details { width:100%; }
+.registration-mfa-panel summary { cursor:pointer; padding-block:.6rem; color:#e7c68b; }
+.registration-mfa-panel details label { margin-top:.65rem; }
+.registration-mfa-panel details input { font: .9rem monospace; }
+.registration-mfa-panel .realm-action,.registration-mfa .realm-action { background:#e4c78c; border-color:#e4c78c; color:#241d13; font-weight:650; }
+.registration-mfa-panel .realm-action:hover,.registration-mfa .realm-action:hover { background:#f6dfb4; }
+.registration-mfa .realm-action:disabled { opacity:.55; cursor:not-allowed; }
+.registration-mfa input.mfa-code { font:1.45rem monospace; letter-spacing:.45em; max-width:14rem; }
+.registration-mfa input:focus-visible { outline:2px solid #e4c78c; outline-offset:3px; }
+.registration-mfa-panel .registration-mfa svg { height:auto; }
 .registration-mfa h2, .registration-mfa-panel h2 { font-size:1.4rem; font-weight:650; }
 .registration-mfa label { display:grid; gap:.4rem; width:100%; }
 .registration-mfa :is(input, select) { color:inherit; background:#1b1b17; border:1px solid #57534e; padding:.75rem; min-width:0; width:100%; }

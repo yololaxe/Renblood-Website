@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getMultiFactorResolver, signInWithPopup, signOut, TotpMultiFactorGenerator } from "firebase/auth";
 import { FaGoogle, FaArrowRight } from "react-icons/fa";
 import { auth, googleProvider } from "../data/firebaseConfig";
 import { useUser } from "../context/UserContext";
+import { codeDigits, codeFailure, expiredChallenge, staffDestination } from "../services/adminMfa";
 import RealmHeader from "../components/RealmHeader";
 import "../components/character/onboarding.css";
 
@@ -17,11 +18,14 @@ export default function Auth() {
   const factors = resolver?.hints.filter(hint => hint.factorId === TotpMultiFactorGenerator.FACTOR_ID) || [];
   const lock = useRef(false);
   const navigate = useNavigate();
+  const returnTo = staffDestination(useLocation().state?.returnTo);
   useEffect(() => {
     if (authStatus === "ready" && onboarding) {
-      navigate(onboarding.needs_onboarding ? "/welcome" : onboarding.player_ready ? "/character" : "/account/profile", { replace: true });
+      const staff = onboarding.rank === "Admin" || (onboarding.rank === "Moderateur" && returnTo?.split(/[?#]/)[0] === "/support/economie");
+      const next = (staff && returnTo) || "/character";
+      navigate(onboarding.needs_onboarding ? "/welcome" : onboarding.player_ready ? next : "/account/profile", { replace: true });
     }
-  }, [authStatus, onboarding, navigate]);
+  }, [authStatus, onboarding, navigate, returnTo]);
   const connect = async () => {
     if (lock.current) return;
     lock.current = true; setBusy(true); setError("");
@@ -55,14 +59,17 @@ export default function Auth() {
     lock.current = true;
     setBusy(true);
     setError("");
-    try { await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(factorId, code)); }
+    try {
+      await resolver.resolveSignIn(TotpMultiFactorGenerator.assertionForSignIn(factorId, code));
+      setResolver(null);
+      setCode("");
+    }
     catch (failure) {
-      if (["auth/multi-factor-session-expired", "auth/invalid-multi-factor-session", "auth/session-expired"].includes(failure.code)) {
+      if (expiredChallenge(failure.code)) {
         setResolver(null);
         setError("Cette vérification a expiré. Reprenez la connexion avec Google.");
       } else {
-        setError(failure.code === "auth/invalid-verification-code" ? "Code invalide. Saisissez le nouveau code de votre application."
-          : "Impossible de vérifier le code pour le moment. Réessayez ou reprenez la connexion.");
+        setError(codeFailure(failure.code));
       }
       setCode("");
     } finally { setBusy(false); lock.current = false; }
@@ -81,10 +88,11 @@ export default function Auth() {
               {factors.map((factor, index) => <option key={factor.uid} value={factor.uid}>{factor.displayName || `Application ${index + 1}`}</option>)}
             </select>
           </label>}
-          <label>Code de votre application d’authentification
-            <input autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={code}
-              onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} disabled={busy} />
+          <label>Code à six chiffres de votre application
+            <input className="mfa-code" autoFocus autoComplete="one-time-code" inputMode="numeric" value={code}
+              onChange={(event) => setCode(codeDigits(event.target.value))} disabled={busy} />
           </label>
+          <p className="registration-muted">Téléphone perdu ? Contactez le staff pour récupérer votre accès. Ne communiquez jamais un code.</p>
           <button type="submit" className="realm-action" disabled={busy || code.length !== 6}>Vérifier le code</button>
           <button type="button" className="registration-text-button" disabled={busy}
             onClick={() => { setResolver(null); setCode(""); setError(""); }}>Recommencer</button>
