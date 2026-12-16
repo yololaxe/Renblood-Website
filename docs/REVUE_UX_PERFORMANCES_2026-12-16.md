@@ -18,6 +18,8 @@ Cette passe porte sur la navigation, les ressources de l’accueil, les animatio
 
 Sur téléphone, le sélecteur de fonds est placé horizontalement en bas du héros pour libérer le texte. Le bouton du son vidéo est également décalé à droite pour libérer le panneau de musique. Le test visuel a confirmé la pause du fond vidéo en quittant l’accueil et la navigation vers le guide.
 
+Les configurations Hosting de production et de staging définissent désormais explicitement le cache des pages de démarrage, du service worker, de la version et de la page Sécurité. La configuration de production est préparée sur la branche et n’est pas republiée dans cette passe.
+
 ## Backend
 
 Le middleware MFA et plusieurs contrôles de vue validaient le même jeton dans la même requête. Le résultat est désormais réutilisé uniquement sur l’objet de cette requête et pour la même chaîne de jeton. Il n’existe aucun cache de session global et aucune conservation entre utilisateurs ou entre requêtes. Les vérifications d’expiration, de signature, de projet et de facteur TOTP restent faites par Firebase.
