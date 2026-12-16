@@ -105,7 +105,7 @@ export default function Navbar() {
       </nav>}
       <LiveSessionBanner onAvailabilityChange={setHasSessionAnnouncement} paused={mobileOpen || searchOpen || staffOpen} />
     </header>
-    <div className={`kingdom-header-spacer${hasSessionAnnouncement ? " kingdom-header-spacer--announced" : ""}`} />
+    <div className="kingdom-header-spacer" />
     {searchOpen && <Suspense fallback={null}><GlobalSearch open onClose={() => setSearchOpen(false)} /></Suspense>}
   </>;
 }
