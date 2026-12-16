@@ -78,7 +78,7 @@ export default function Navbar() {
   return <>
     <header className={`kingdom-header${hasSessionAnnouncement ? " kingdom-header--announced" : ""}${showNav || mobileOpen || searchOpen || staffOpen ? "" : " kingdom-header--hidden"}`}>
       <div className="kingdom-bar">
-        <Link to="/" className="kingdom-brand" aria-label="Renblood — Accueil">Renblood<span aria-hidden="true">.</span></Link>
+        <Link to="/" className="kingdom-brand" aria-label="Renblood — Accueil"><img src="/brand/renblood.svg" width="28" height="28" alt="" /><span className="kingdom-brand-wordmark">Renblood<span aria-hidden="true">.</span></span></Link>
         <nav className="kingdom-desktop" aria-label="Navigation principale">
           {links.map(({to,label}) => <NavLink key={to} to={to} end={to === "/"} className={linkClass}>{label}</NavLink>)}
         </nav>

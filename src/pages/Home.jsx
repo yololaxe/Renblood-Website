@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import KingdomEmbers from "../components/KingdomEmbers";
+import RoyalEmblem from "../components/RoyalEmblem";
 import ImmersiveKingdom from "../components/ImmersiveKingdom";
 // src/pages/Home.jsx
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
@@ -434,16 +435,7 @@ export default function Home() {
           style={reducedMotion ? {} : { y: yHero, opacity: opacityHero }}
           className="relative z-10 flex min-h-[calc(100svh-8rem)] flex-col items-center justify-center px-10 text-center sm:px-12"
         >
-          <div className="home-royal-seal mb-5 w-44 sm:mb-8 sm:w-56 md:w-72" data-active={backdropActive}>
-          <motion.img
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, ease: "easeOut" }}
-            src="/accueil/renblood-kingdom.png"
-            alt="Renblood Logo"
-            className="relative z-10 w-full drop-shadow-[0_0_25px_rgba(234,179,8,0.3)]"
-          />
-          </div>
+          <RoyalEmblem active={backdropActive} />
           
           <motion.h1
             initial={{ opacity: 0, y: 20 }}

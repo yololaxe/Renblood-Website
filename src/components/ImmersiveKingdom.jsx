@@ -8,7 +8,7 @@ function KingdomTile({index,progress,onSelect}) {
   const rotateX=useTransform(progress,[0,.7],[row===0?12:-12,0]);
   const z=useTransform(progress,[0,.7],[-100-Math.abs(column-1.5)*100,0]);
   const y=useTransform(progress,[0,.7],[(row===0?-1:1)*(40+column*12),0]);
-  return <motion.button type="button" className="kingdom-scene-tile" style={{rotateY,rotateX,z,y}} onClick={() => onSelect(index)} aria-label={`Agrandir la vue du royaume ${index+1}`}><img src={`/accueil/screen${index+1}-640.jpg`} srcSet={`/accueil/screen${index+1}-640.jpg 640w, /accueil/screen${index+1}-1280.jpg 1280w`} sizes="(max-width: 640px) 90vw, (max-width: 1024px) 48vw, 32vw" alt={`Vue du royaume ${index+1}`} loading="lazy" /><span>RENBLOOD / {String(index+1).padStart(2,"0")} <b aria-hidden="true">↗</b></span></motion.button>;
+  return <motion.button whileHover={{scale:1.025}} whileTap={{scale:.985}} transition={{type:"spring",stiffness:240,damping:26}} type="button" className="kingdom-scene-tile" style={{rotateY,rotateX,z,y}} onClick={() => onSelect(index)} aria-label={`Agrandir la vue du royaume ${index+1}`}><img src={`/accueil/screen${index+1}-640.jpg`} srcSet={`/accueil/screen${index+1}-640.jpg 640w, /accueil/screen${index+1}-1280.jpg 1280w`} sizes="(max-width: 640px) 90vw, (max-width: 1024px) 48vw, 32vw" alt={`Vue du royaume ${index+1}`} loading="lazy" /><span>RENBLOOD / {String(index+1).padStart(2,"0")} <b aria-hidden="true">↗</b></span></motion.button>;
 }
 
 export default function ImmersiveKingdom({onSelect}) {

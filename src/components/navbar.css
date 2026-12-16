@@ -66,3 +66,10 @@
 
 /* Keep the announcement cadence without movement under the global reduced-motion reset. */
 @media(prefers-reduced-motion:reduce){.kingdom-live-strip{animation-duration:30s!important;animation-iteration-count:infinite!important;animation-timing-function:steps(1,end)}}
+
+.kingdom-brand{display:inline-flex;align-items:center;gap:.45rem}
+.kingdom-brand>img{width:28px;height:28px;object-fit:contain;flex-shrink:0}
+.kingdom-brand>.kingdom-brand-wordmark{color:#fafaf9}
+.kingdom-brand-wordmark>span{color:#fcd34d}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.kingdom-brand>img{transition:transform .35s cubic-bezier(.22,1,.36,1)}.kingdom-brand:hover>img{transform:rotate(-7deg) scale(1.05)}}
+@media(max-width:600px){.kingdom-brand>img{width:24px;height:24px}.kingdom-brand{gap:.3rem}}

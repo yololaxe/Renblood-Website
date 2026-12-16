@@ -26,7 +26,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Précache tous vos PNG dans publicDir + robots.txt, favicon...
       includeAssets: [
-        'accueil/renblood-kingdom.png',
+        'brand/renblood.svg',
+        'brand/renblood-192.png',
+        'brand/renblood-512.png',
         'robots.txt',
         'icons/**/*.png',
       ], // :contentReference[oaicite:1]{index=1}
@@ -40,10 +42,12 @@ export default defineConfig({
         lang: 'fr-FR',
         start_url: '.',
         display: 'standalone',
-        theme_color: '#1e1e1e',
-        background_color: '#ffffff',
+        theme_color: '#11110f',
+        background_color: '#11110f',
         icons: [
-          { src: '/accueil/renblood-kingdom.png', sizes: '200x200', type: 'image/png' },
+          { src: '/brand/renblood.svg', sizes: 'any', type: 'image/svg+xml' },
+          { src: '/brand/renblood-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/brand/renblood-512.png', sizes: '512x512', type: 'image/png' },
           // ajoutez ici toutes les tailles dont vous avez besoin
         ]
       },

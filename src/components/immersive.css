@@ -15,3 +15,7 @@
 .kingdom-scene--still{min-height:0;}.kingdom-scene--still .kingdom-scene-stage{position:relative;min-height:0;}
 @media(max-width:700px){.kingdom-scene{min-height:0;}.kingdom-scene-stage{position:relative;min-height:0;padding-top:3rem;}.kingdom-scene-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.kingdom-scene-caption{flex-direction:column;}.kingdom-scene-tile>span{font-size:.45rem;}}
 @media(prefers-reduced-motion:reduce){.kingdom-scene-tile img{transition:none;}}
+
+.kingdom-scene-tile::after{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid transparent;transition:border-color .25s}
+.kingdom-scene-tile:focus-visible{outline:2px solid #e8c879;outline-offset:3px}
+@media(hover:hover){.kingdom-scene-tile:hover::after{border-color:#e8c87980}}

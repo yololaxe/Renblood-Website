@@ -315,7 +315,7 @@ function HeroCompass({ onJump, onOpen }) {
         onClick={onOpen}
         className="absolute left-1/2 top-1/2 flex h-40 w-40 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-amber-200/35 bg-black/50 text-center shadow-none shadow-red-950/40 backdrop-blur-2xl transition hover:scale-105 hover:bg-amber-200/10 md:h-48 md:w-48"
       >
-        <img src="/accueil/logo.png" alt="Renblood" className="w-28 md:w-36" />
+        <img src="/brand/renblood.svg" alt="Renblood" className="w-28 md:w-36" />
         <span className="mt-2 text-[10px] font-black uppercase tracking-[0.3em] text-amber-200">ouvrir carte</span>
       </button>
       {compassItems.map((item, index) => {

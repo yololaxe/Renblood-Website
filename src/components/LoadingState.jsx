@@ -3,18 +3,14 @@ export default function LoadingState({
   className = "",
   size = "md",
 }) {
-  const sizeClass = {
-    sm: "h-4 w-4 border-2",
-    md: "h-6 w-6 border-2",
-    lg: "h-8 w-8 border-3",
-  }[size] || "h-6 w-6 border-2";
+  const dimension = { sm: 24, md: 40, lg: 56 }[size] || 40;
 
   return (
     <div role="status" className={`flex flex-col items-center justify-center gap-3 py-10 text-gray-300 ${className}`}>
-      <div
-        className={`animate-spin rounded-full border-t-2 border-b-2 border-amber-300 ${sizeClass}`}
-        aria-hidden="true"
-      />
+      <div className="relative grid place-items-center" style={{ width: dimension, height: dimension }} aria-hidden="true">
+        <img src="/brand/renblood.svg" alt="" className="h-full w-full object-contain p-1.5" />
+        <span className="absolute inset-0 animate-spin rounded-full border border-amber-200/20 border-t-amber-300" />
+      </div>
       <span className="text-sm font-medium tracking-wide">{message}</span>
     </div>
   );

@@ -13,3 +13,13 @@
 @media(prefers-reduced-motion:no-preference){.home-royal-seal::after{animation:kingdom-seal-orbit 28s linear infinite}}
 .home-royal-seal[data-active=false]::after{animation-play-state:paused}
 @keyframes kingdom-seal-orbit{to{transform:rotate(330deg)}}
+
+.home-royal-seal{perspective:850px;isolation:isolate}
+.home-royal-face{position:relative;width:100%;transform-style:preserve-3d}
+.home-royal-orbit{position:absolute;inset:-20%;border-radius:50%;border:1px dashed #e2c47a28;pointer-events:none}
+.home-royal-gleam{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;-webkit-mask:url("/brand/renblood.svg") center/contain no-repeat;mask:url("/brand/renblood.svg") center/contain no-repeat}
+.home-royal-gleam::after{content:"";position:absolute;inset:-15%;background:linear-gradient(110deg,transparent 35%,#fff6 49%,transparent 62%);transform:translateX(-140%);opacity:0}
+@media(prefers-reduced-motion:no-preference){.home-royal-orbit{animation:kingdom-seal-orbit 55s linear infinite reverse}.home-royal-gleam::after{animation:kingdom-seal-gleam 1.7s .25s ease-out both}}
+.home-royal-seal[data-active=false] .home-royal-orbit,.home-royal-seal[data-active=false] .home-royal-gleam::after{animation-play-state:paused}
+@keyframes kingdom-seal-gleam{0%{transform:translateX(-140%);opacity:0}20%,75%{opacity:.55}100%{transform:translateX(140%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.home-royal-gleam{display:none}}
