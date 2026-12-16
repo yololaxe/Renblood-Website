@@ -30,7 +30,7 @@ const AnimatedRoutes = () => {
   const location = useLocation();
   const wikiRevision = useSyncExternalStore(subscribeWiki, getWikiRevision, getWikiRevision);
   const pageKey = location.pathname + (location.pathname.startsWith("/histoires/") ? ":" + wikiRevision : "");
-  return <AnimatePresence mode="wait">
+  return <AnimatePresence initial={false}>
       <Routes location={location} key={pageKey}>
         {routes.map(({
         path,

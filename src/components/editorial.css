@@ -15,3 +15,15 @@
 .site-page .home-title .word-mask{display:inline-block;overflow:hidden;padding-bottom:.15em;margin-bottom:-.15em;vertical-align:bottom;}
 .site-page .home-title .word-mask>span{display:inline-block;}
 @media(prefers-reduced-motion:reduce){.editorial-entered{animation:none;}}
+
+/* Short entrances and local feedback leave content and controls available. */
+@media(prefers-reduced-motion:no-preference){
+ .site-page .realm-heading h1,.site-page .wiki-heading h1{animation:realm-heading-reveal .65s cubic-bezier(.22,1,.36,1) both}
+ .site-page .realm-action{transition:background .2s,border-color .2s,box-shadow .2s}
+}
+@media(hover:hover) and (pointer:fine){
+ .site-page .realm-action:hover{box-shadow:0 6px 26px #d6b97016}
+ .site-page .realm-citizen{transition:background-color .25s}
+ .site-page .realm-citizen:hover{background-color:#d6b97005}
+}
+@keyframes realm-heading-reveal{from{opacity:0;transform:translateY(14px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0)}}

@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import KingdomEmbers from "../components/KingdomEmbers";
 import ImmersiveKingdom from "../components/ImmersiveKingdom";
 // src/pages/Home.jsx
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from "react";
@@ -82,7 +84,7 @@ const QuickLinkCard = ({ icon, title, description, href, actionLabel, onClick, a
     </div>
   );
   if (onClick) return <button type="button" onClick={onClick} className="group h-full w-full text-left">{content}</button>;
-  return <a href={href} className="group block h-full">{content}</a>;
+  return href?.startsWith("/") ? <Link to={href} className="group block h-full">{content}</Link> : <a href={href} className="group block h-full">{content}</a>;
 };
 
 export default function Home() {
@@ -96,6 +98,8 @@ export default function Home() {
   const playerRef = useRef(null);
   const localVideoRef = useRef(null);
   const musicRef = useRef(null);
+  const heroRef = useRef(null);
+  const [backdropActive, setBackdropActive] = useState(!document.hidden);
   const { scrollY } = useScroll();
   const reducedMotion = useReducedMotion();
   useEffect(() => {
@@ -141,8 +145,32 @@ export default function Home() {
       localVideoRef.current.muted = isMuted;
       localVideoRef.current.volume = isMuted ? 0 : Math.max(0.15, volume / 100);
     }
-  }, [isMuted, volume]);
+  }, [isMuted, volume, activeBackground]);
   
+  useEffect(() => {
+    let inView = true;
+    const update = () => setBackdropActive(inView && !document.hidden && !reducedMotion);
+    const observer = window.IntersectionObserver ? new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      update();
+    }, { threshold: 0 }) : null;
+    if (heroRef.current) observer?.observe(heroRef.current);
+    document.addEventListener("visibilitychange", update);
+    update();
+    return () => { observer?.disconnect(); document.removeEventListener("visibilitychange", update); };
+  }, [reducedMotion]);
+
+  useEffect(() => {
+    try {
+      const result = backdropActive ? playerRef.current?.playVideo?.() : playerRef.current?.pauseVideo?.();
+      result?.catch?.(() => {});
+    } catch { /* The previous iframe may be closing after a backdrop change. */ }
+    if (localVideoRef.current) {
+      if (backdropActive) localVideoRef.current.play().catch(() => {});
+      else localVideoRef.current.pause();
+    }
+  }, [backdropActive, activeBackground]);
+
   // Parallaxe pour le hero
   const yHero = useTransform(scrollY, [0, 500], [0, 200]);
   const opacityHero = useTransform(scrollY, [0, 300], [1, 0]);
@@ -161,9 +189,12 @@ export default function Home() {
 
   useEffect(() => {
     document.title = "Renblood - Accueil";
+    let active = true;
+    let identityVersion = 0;
     
     // Auth & Patreon
     const unsub = listenToAuthChanges(async (user) => {
+      const version = ++identityVersion;
       if (!user) {
         setAuthStatus("guest");
         setPatreon(null);
@@ -172,9 +203,9 @@ export default function Home() {
       setAuthStatus("authed");
       try {
         const profile = await getPlayerFullProfile(user.uid);
-        setPatreon(Number(profile?.patreon ?? 0));
+        if (active && version === identityVersion) setPatreon(Number(profile?.patreon ?? 0));
       } catch {
-        setPatreon(0);
+        if (active && version === identityVersion) setPatreon(0);
       }
     });
 
@@ -186,10 +217,11 @@ export default function Home() {
         const totalQuests = publicStats?.quests || 0;
         const totalJobs = publicStats?.jobs || categories.reduce((acc, cat) => acc + cat.jobs.length, 0) + specials.length;
 
+        if (!active) return;
         setStats(prev => ({
           ...prev,
-          players: totalPlayers || 50, // Fallback si 0
-          quests: totalQuests || 20,
+          players: totalPlayers,
+          quests: totalQuests,
           jobs: totalJobs
         }));
       } catch (err) {
@@ -198,15 +230,14 @@ export default function Home() {
     };
     loadStats();
 
-    return () => unsub && unsub();
+    return () => { active = false; identityVersion++; unsub?.(); };
   }, []);
 
   const onPlayerReady = (event) => {
     const player = event.target;
     player.mute();
     player.setVolume(volume);
-    player.setPlaybackQuality("hd1080");
-    player.setPlaybackQuality("highres");
+    if (!backdropActive) player.pauseVideo();
     player.setPlaybackRate(1);
     playerRef.current = player;
   };
@@ -283,8 +314,6 @@ export default function Home() {
       iv_load_policy: 3,
       cc_load_policy: 0,
       origin: window.location.origin,
-      quality: "hd1080",
-      vq: "hd1080",
       enablejsapi: 1,
     },
   };
@@ -297,7 +326,8 @@ export default function Home() {
     <div className="min-h-screen overflow-x-hidden bg-[#11110f] font-sans text-stone-200">
       
       {/* --- HERO SECTION --- */}
-      <div className="relative min-h-[calc(100svh-4rem)] w-full overflow-hidden py-16 sm:py-20">
+      <div ref={heroRef} className="relative min-h-[calc(100svh-4rem)] w-full overflow-hidden py-16 sm:py-20">
+        <KingdomEmbers active={backdropActive} />
         {/* Video Background */}
         <div className="absolute inset-0 z-0">
           {currentBackground?.type === "youtube" ? (
@@ -315,11 +345,11 @@ export default function Home() {
               ref={localVideoRef}
               className="absolute inset-0 h-full w-full scale-125 object-cover"
               src={currentBackground.src}
-              autoPlay
+              autoPlay={backdropActive}
               muted={isMuted}
               loop
               playsInline
-              preload="auto"
+              preload="metadata"
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/45 to-gray-900" />
@@ -404,14 +434,16 @@ export default function Home() {
           style={reducedMotion ? {} : { y: yHero, opacity: opacityHero }}
           className="relative z-10 flex min-h-[calc(100svh-8rem)] flex-col items-center justify-center px-10 text-center sm:px-12"
         >
+          <div className="home-royal-seal mb-5 w-44 sm:mb-8 sm:w-56 md:w-72" data-active={backdropActive}>
           <motion.img
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, ease: "easeOut" }}
             src="/accueil/renblood-kingdom.png"
             alt="Renblood Logo"
-            className="mb-5 w-44 drop-shadow-[0_0_25px_rgba(234,179,8,0.3)] sm:mb-8 sm:w-56 md:w-72"
+            className="relative z-10 w-full drop-shadow-[0_0_25px_rgba(234,179,8,0.3)]"
           />
+          </div>
           
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -446,12 +478,12 @@ export default function Home() {
             >
               <FaDiscord /> Rejoindre le Discord
             </a>
-            <a 
-              href="/histoire"
+            <Link
+              to="/histoire"
               className="flex items-center justify-center gap-2 rounded-lg border border-stone-600 bg-[#1b1b17]/80 px-8 py-4 text-lg font-bold text-white backdrop-blur-sm transition-all hover:scale-105 hover:border-yellow-500 hover:bg-stone-800"
             >
               <FaScroll /> Découvrir le Lore
-            </a>
+            </Link>
           </motion.div>
         </motion.div>
 
@@ -487,12 +519,12 @@ export default function Home() {
               <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-yellow-400">Table du voyageur</p>
               <h2 className="text-3xl font-bold text-white">Tes repères pour la suite</h2>
             </div>
-            <a
-              href="/histoire"
+            <Link
+              to="/histoire"
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-stone-700 bg-[#1b1b17] px-4 py-3 text-sm font-semibold text-stone-200 transition hover:border-yellow-500 hover:text-white"
             >
               <FaBookOpen /> Ouvrir le guide complet
-            </a>
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2 xl:grid-cols-4">
@@ -537,13 +569,13 @@ export default function Home() {
               { href: "/histoires/metiers", label: "Métiers", icon: <FaStar /> },
               { href: "/histoires/lois", label: "Lois", icon: <FaBookOpen /> },
             ].map((item) => (
-              <a
+              <Link
                 key={item.href}
-                href={item.href}
+                to={item.href}
                 className="flex items-center gap-2 border-b border-stone-800 px-2 py-3 text-left text-sm font-medium text-stone-400 transition hover:border-yellow-500/70 hover:text-white"
               >
                 {item.icon} {item.label}
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -595,12 +627,12 @@ export default function Home() {
             Aujourd'hui, une nouvelle ère commence. Serez-vous le héros qui unifiera les peuples, 
             ou le conquérant qui les asservira ?"
           </p>
-          <a 
-            href="/histoire"
+          <Link
+            to="/histoire"
             className="inline-block rounded-full border-2 border-yellow-500 px-8 py-3 font-bold text-amber-300 transition-all duration-300 hover:bg-yellow-500 hover:text-gray-900"
           >
             Lire la suite
-          </a>
+          </Link>
         </div>
       </section>
 

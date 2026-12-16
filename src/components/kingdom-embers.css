@@ -1,0 +1,15 @@
+.kingdom-embers{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;contain:layout paint}
+.kingdom-embers-glow{position:absolute;inset:10% 12%;background:radial-gradient(ellipse at 50% 40%,#dbb34d13,transparent 58%)}
+.kingdom-embers i{position:absolute;bottom:-12px;width:3px;height:3px;border-radius:50%;background:#ffe5a0;box-shadow:0 0 7px #edbd6e90;opacity:0;animation:kingdom-ember-rise var(--ember-duration) linear var(--ember-delay) infinite}
+.kingdom-embers[data-active=false] i{animation-play-state:paused}
+@keyframes kingdom-ember-rise{0%{opacity:0;transform:translate3d(0,0,0) scale(.5)}12%{opacity:.55}65%{opacity:.3}100%{opacity:0;transform:translate3d(var(--ember-drift),-65vh,0) scale(.3)}}
+@media(max-width:700px){.kingdom-embers i:nth-of-type(n+7){display:none}.kingdom-embers-glow{inset:15% 0}}
+@media(prefers-reduced-motion:reduce){.kingdom-embers{display:none}}
+
+.home-royal-seal{position:relative;display:grid;place-items:center}
+.home-royal-seal::before,.home-royal-seal::after{content:"";position:absolute;pointer-events:none;border-radius:50%}
+.home-royal-seal::before{inset:-22%;background:radial-gradient(circle,#d9aa4320,transparent 65%)}
+.home-royal-seal::after{inset:-12%;border:1px solid #e8ca7433;border-top-color:#f6dfa4a0;border-bottom-color:transparent;transform:rotate(-30deg)}
+@media(prefers-reduced-motion:no-preference){.home-royal-seal::after{animation:kingdom-seal-orbit 28s linear infinite}}
+.home-royal-seal[data-active=false]::after{animation-play-state:paused}
+@keyframes kingdom-seal-orbit{to{transform:rotate(330deg)}}

@@ -63,3 +63,6 @@
 @media(min-width:1280px) and (max-width:1439px){.kingdom-bar{gap:1.25rem;}.kingdom-desktop{gap:1rem;}.kingdom-tools{gap:.2rem;}.kingdom-account{padding-left:.7rem;}.kingdom-logout{display:none;}}
 @media(max-width:600px){.kingdom-staff{display:none;}.kingdom-live-content{gap:.6rem;padding-inline:.75rem;}.kingdom-live-kicker,.kingdom-live-address{display:none;}.kingdom-live-content p{flex:1;justify-content:space-between;gap:.6rem;}.kingdom-live-date{font-size:.65rem;}.kingdom-live-content strong{font-size:.7rem;}}
 @media(prefers-reduced-motion:reduce){.kingdom-live-strip{animation:kingdom-session-reduced 30s linear infinite;transform:none;}.kingdom-staff-toggle svg{transition:none;}}
+
+/* Keep the announcement cadence without movement under the global reduced-motion reset. */
+@media(prefers-reduced-motion:reduce){.kingdom-live-strip{animation-duration:30s!important;animation-iteration-count:infinite!important;animation-timing-function:steps(1,end)}}

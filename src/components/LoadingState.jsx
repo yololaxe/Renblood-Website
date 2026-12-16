@@ -10,10 +10,10 @@ export default function LoadingState({
   }[size] || "h-6 w-6 border-2";
 
   return (
-    <div className={`flex flex-col items-center justify-center gap-3 py-10 text-gray-300 ${className}`}>
+    <div role="status" className={`flex flex-col items-center justify-center gap-3 py-10 text-gray-300 ${className}`}>
       <div
-        className={`animate-spin rounded-full border-t-2 border-b-2 border-cyan-400 ${sizeClass}`}
-        aria-label="Chargement"
+        className={`animate-spin rounded-full border-t-2 border-b-2 border-amber-300 ${sizeClass}`}
+        aria-hidden="true"
       />
       <span className="text-sm font-medium tracking-wide">{message}</span>
     </div>
