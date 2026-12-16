@@ -14,7 +14,7 @@
   padding-inline: clamp(1.25rem,3.5vw,4rem);
 }
 .wiki-header {
-  border-bottom: 1px solid var(--wiki-line);
+  border: 0;
 }
 .wiki-header>.wiki-content {
   padding-block: 1.7rem 2.7rem;
@@ -264,7 +264,6 @@
   flex-wrap: wrap;
   gap: 1.5rem;
   padding-block: 1.5rem;
-  border-bottom: 1px solid var(--wiki-line);
 }
 .wiki-filterbar label,.wiki-function-filter {
   display: flex;
