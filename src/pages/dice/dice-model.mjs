@@ -45,3 +45,11 @@ export function localRoll(min, max, mod, random = Math.random) {
   const base = Math.floor(random() * (Number(max) - Number(min) + 1)) + Number(min);
   return {base, mod:modifier, value:base+modifier, min:Number(min), max:Number(max)};
 }
+
+export function sharedRoll(data) {
+  if (!data || data.type!=="dice_result" || typeof data.id!=="string" || !/^[0-9a-f-]{36}$/i.test(data.id) ||
+      !["ALL","PLAYER"].includes(data.scope) || !Number.isInteger(data.min) || !Number.isInteger(data.max) || rangeError(data.min,data.max) ||
+      !Number.isInteger(data.base) || data.base<data.min || data.base>data.max || !Number.isFinite(data.mod) ||
+      !Number.isFinite(data.value) || data.value!==data.base+data.mod || !Number.isFinite(data.created)) return null;
+  return {...data,source:"shared"};
+}

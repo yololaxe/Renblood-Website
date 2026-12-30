@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { auth } from "../../data/firebaseConfig";
-import { diceSocketUrl, localRoll, trustedDiceSocket } from "./dice-model.mjs";
+import { diceSocketUrl, trustedDiceSocket, sharedRoll } from "./dice-model.mjs";
 
 const readMute = () => { try { return localStorage.getItem("renblood:dice-muted:v1") !== "false"; } catch { return true; } };
 
@@ -14,11 +14,11 @@ export default function useDiceTable() {
   const [rollKey, setRollKey] = useState(0), [queued, setQueued] = useState(0);
   const socket = useRef(null), animation = useRef(null), confirmation = useRef(null), queue = useRef([]);
   const busy = useRef(false), active = useRef(true), reducedRef = useRef(reduced), mutedRef = useRef(muted), audio = useRef(null);
-  const receiver = useRef(null);
+  const receiver = useRef(null), pendingId = useRef(null), seen = useRef(new Set()), reconnectDelay = useRef(0);
   reducedRef.current = reduced; mutedRef.current = muted;
   const url = diceSocketUrl(import.meta.env.VITE_API_URL, import.meta.env.VITE_WS_URL, window.location.origin);
 
-  const clearConfirmation = () => { clearTimeout(confirmation.current); confirmation.current = null; setWaiting(false); };
+  const clearConfirmation = () => { clearTimeout(confirmation.current); confirmation.current = null; pendingId.current = null; setWaiting(false); };
   const sound = () => {
     if (mutedRef.current || !audio.current || audio.current.state !== "running") return;
     try {
@@ -49,10 +49,11 @@ export default function useDiceTable() {
   };
   receiver.current = roll => {
     if (!active.current || typeof roll.value !== "number" || !Number.isFinite(roll.value)) return;
-    clearConfirmation();setError("");
-    // The existing server sends only a total, with no player or roll identifier.
-    // Do not attribute a shared result to the admin's current selection.
-    queue.current=[...queue.current, {...roll, id:crypto.randomUUID(), time:new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}].slice(-10);
+    if (!roll.id || seen.current.has(roll.id)) return;
+    seen.current.add(roll.id);if(seen.current.size>128)seen.current.delete(seen.current.values().next().value);
+    if(pendingId.current===roll.id){clearConfirmation();setError("");}
+    const received = Number.isFinite(roll.created) ? new Date(roll.created*1000) : new Date();
+    queue.current=[...queue.current, {...roll, time:received.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}].slice(-10);
     setQueued(queue.current.length);process();
   };
 
@@ -66,48 +67,70 @@ export default function useDiceTable() {
 
   useEffect(() => {
     if (!url) { setConnection("local"); return; }
-    let disposed=false, ws, opening;
+    let disposed=false, ws, opening, retryTimer, ready=false, authSequence=0, privateReady=false, currentUid=auth.currentUser?.uid||null;
     setConnection("connecting");
     try { ws=new WebSocket(url);socket.current=ws; } catch { setConnection("local");return; }
-    ws.onopen=()=>{clearTimeout(opening);if(!disposed)setConnection("shared");};
-    const disconnected=()=>{
-      clearTimeout(opening);
-      if (disposed) return;
-      setConnection("local");
-      if (confirmation.current) { clearConfirmation();setError("La connexion a été interrompue. Le lancer envoyé n’a pas été confirmé."); }
+    const subscribe=async user=>{
+      const current=++authSequence;
+      if(!ready||!trustedDiceSocket(ws.url,import.meta.env.VITE_API_URL,window.location.origin))return;
+      try{
+        const token=user?await user.getIdToken():null;
+        if(!disposed&&current===authSequence&&auth.currentUser===user&&ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"subscribe",token,subscription:current}));
+      }catch{if(!disposed&&current===authSequence)setError("Reconnectez-vous pour recevoir les jets personnels.");}
     };
-    opening=setTimeout(()=>{if(!disposed&&ws.readyState!==WebSocket.OPEN){disconnected();ws.close();}},5000);
+    const unsubscribe=auth.onIdTokenChanged(user=>{
+      const uid=user?.uid||null;
+      if(uid!==currentUid){
+        currentUid=uid;privateReady=false;clearConfirmation();clearTimeout(animation.current);queue.current=[];busy.current=false;
+        setResult(null);setHistory([]);setRolling(false);setQueued(0);seen.current.clear();
+      }
+      subscribe(user);
+    });
+    const disconnected=()=>{
+      clearTimeout(opening);ready=false;
+      if(disposed)return;
+      setConnection("local");
+      if(confirmation.current){clearConfirmation();setError("La connexion a ÃƒÂ©tÃƒÂ© interrompue. Le lancer envoyÃƒÂ© nÃ¢â‚¬â„¢a pas ÃƒÂ©tÃƒÂ© confirmÃƒÂ©.");}
+      if(!retryTimer){const delay=Math.min(30000,2000*2**Math.min(reconnectDelay.current++,4));retryTimer=setTimeout(()=>{if(!disposed)setRetry(n=>n+1);},delay);}
+    };
+    opening=setTimeout(()=>{if(!disposed&&!ready){disconnected();ws.close();}},8000);
     ws.onclose=disconnected;ws.onerror=disconnected;
     ws.onmessage=event=>{
-      if (disposed) return;
-      try { const data=JSON.parse(event.data);if(data.type==="dice_error"){
-        clearConfirmation();
-        setError(data.code==="MFA_REQUIRED" ? "Vérifiez votre connexion dans la sécurité du compte." : "Lancer refusé. Vérifiez votre connexion et les paramètres du dé.");
-      } else if(data.type==="dice_result")receiver.current({value:data.value,source:"shared"}); } catch { /* Ignore unrelated or malformed messages. */ }
+      if(disposed)return;
+      try{
+        const data=JSON.parse(event.data);
+        if(data.type==="dice_ready"){clearTimeout(opening);ready=true;reconnectDelay.current=0;setConnection("shared");subscribe(auth.currentUser);}
+        else if(data.type==="dice_subscribed"&&data.subscription===authSequence)privateReady=Boolean(data.private)&&Boolean(auth.currentUser);
+        else if(data.type==="dice_error"){
+          clearConfirmation();
+          const messages={MFA_REQUIRED:"VÃƒÂ©rifiez votre connexion dans la sÃƒÂ©curitÃƒÂ© du compte.",TARGET_UNLINKED:"Ce joueur doit lier son compte Minecraft.",TARGET_NOT_FOUND:"Ce personnage nÃ¢â‚¬â„¢est plus disponible.",TABLE_UNAVAILABLE:"La table commune est momentanÃƒÂ©ment indisponible."};
+          setError(messages[data.code]||"Lancer refusÃƒÂ©. VÃƒÂ©rifiez votre connexion et les paramÃƒÂ¨tres du dÃƒÂ©.");
+        }else if(data.type==="dice_result"){const roll=sharedRoll(data);if(roll&&(roll.scope==="ALL"||privateReady||roll.id===pendingId.current))receiver.current(roll);}
+      }catch{/* Ignore unrelated or malformed messages. */}
     };
-    return ()=>{disposed=true;clearTimeout(opening);ws.onopen=ws.onclose=ws.onerror=ws.onmessage=null;ws.close();if(socket.current===ws)socket.current=null;};
+    return ()=>{disposed=true;clearTimeout(opening);clearTimeout(retryTimer);unsubscribe();ws.onopen=ws.onclose=ws.onerror=ws.onmessage=null;ws.close();if(socket.current===ws)socket.current=null;};
   }, [url,retry]);
 
   const roll = async settings => {
     if (busy.current || confirmation.current) return;
     setError("");
-    if (socket.current?.readyState === WebSocket.OPEN) {
-      setWaiting(true);
-      confirmation.current=setTimeout(()=>{confirmation.current=null;if(active.current){setWaiting(false);setError("Le serveur n’a pas confirmé le lancer. Vérifiez la connexion avant de réessayer.");}},7000);
+    if (connection === "shared" && socket.current?.readyState === WebSocket.OPEN) {
+      setWaiting(true);pendingId.current=crypto.randomUUID();
+      confirmation.current=setTimeout(()=>{confirmation.current=null;pendingId.current=null;if(active.current){setWaiting(false);setError("Le serveur nÃ¢â‚¬â„¢a pas confirmÃƒÂ© le lancer. VÃƒÂ©rifiez la connexion avant de rÃƒÂ©essayer.");}},7000);
       const ws = socket.current, attempt = confirmation.current, user = auth.currentUser;
       try {
         if (!user || !trustedDiceSocket(ws.url, import.meta.env.VITE_API_URL, window.location.origin)) throw new Error();
         const token = await user.getIdToken();
         if (!active.current || confirmation.current !== attempt || ws !== socket.current) return;
         if (auth.currentUser !== user) throw new Error();
-        ws.send(JSON.stringify({type:"roll",min:settings.min,max:settings.max,mod:settings.mod,token}));
+        ws.send(JSON.stringify({type:"roll",min:settings.min,max:settings.max,mod:settings.mod,scope:settings.scope,player_id:settings.playerId,attribute:settings.attribute,request_id:pendingId.current,token}));
       } catch {
         if (active.current && confirmation.current === attempt) {
           clearConfirmation();
-          setError("Le lancer n’a pas pu être envoyé. Vérifiez le serveur et votre connexion.");
+          setError("Le lancer nÃ¢â‚¬â„¢a pas pu ÃƒÂªtre envoyÃƒÂ©. VÃƒÂ©rifiez le serveur et votre connexion.");
         }
       }
-    } else receiver.current({...localRoll(settings.min,settings.max,settings.mod),source:"local",player:settings.player,attribute:settings.attribute});
+    } else setError("La table commune est indisponible. Reconnectez-vous pour lancer le dÃƒÂ©.");
   };
   const toggleMute = async () => {
     const next=!mutedRef.current;mutedRef.current=next;setMuted(next);
